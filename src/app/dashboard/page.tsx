@@ -1,8 +1,20 @@
 import { redirect } from "next/navigation";
-import { PiggyBank } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  CircleDollarSign,
+  CreditCard,
+  HeartPulse,
+  PiggyBank,
+  ReceiptText,
+  ShieldCheck,
+  WalletCards,
+  type LucideIcon
+} from "lucide-react";
 import { auth } from "@/auth";
-import { MetricCard } from "@/components/app/metric-card";
-import { PageHeader } from "@/components/app/page-header";
 import { SectionCard } from "@/components/app/section-card";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
@@ -17,15 +29,18 @@ import {
   getDashboardSummary,
   getDashboardTimeline,
   getTransactions,
+  type DashboardInsight,
   type DashboardSummary
 } from "@/lib/api";
 import { formatCurrency } from "@/lib/ui/formatters";
+import { surfaceClasses } from "@/lib/ui/tokens";
+import { cn } from "@/lib/utils";
 
 const riskLabels: Record<DashboardSummary["creditCardRisk"], string> = {
-  SAFE: "Seguro",
+  SAFE: "Baixo",
   ATTENTION: "Atencao",
-  DANGEROUS: "Perigoso",
-  CHAOTIC: "Sobrevivencia"
+  DANGEROUS: "Alto",
+  CHAOTIC: "Critico"
 };
 
 const riskTones: Record<DashboardSummary["creditCardRisk"], "healthy" | "attention" | "danger"> = {
@@ -33,6 +48,14 @@ const riskTones: Record<DashboardSummary["creditCardRisk"], "healthy" | "attenti
   ATTENTION: "attention",
   DANGEROUS: "danger",
   CHAOTIC: "danger"
+};
+
+const metricToneClasses = {
+  primary: "border-primary/40 bg-primary/10 text-primary",
+  secondary: "border-secondary/40 bg-secondary/10 text-secondary",
+  accent: "border-accent/40 bg-accent/10 text-accent",
+  danger: "border-destructive/40 bg-destructive/10 text-destructive",
+  warning: "border-amber-400/40 bg-amber-400/10 text-amber-300"
 };
 
 function buildCategoryTotals(transactions: Awaited<ReturnType<typeof getTransactions>>) {
@@ -46,6 +69,109 @@ function buildCategoryTotals(transactions: Awaited<ReturnType<typeof getTransact
     .map(([category, amountCents]) => ({ category, amountCents }))
     .sort((a, b) => b.amountCents - a.amountCents)
     .slice(0, 6);
+}
+
+function DashboardMetricCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  tone,
+  badge
+}: {
+  label: string;
+  value: string;
+  description: string;
+  icon: LucideIcon;
+  tone: keyof typeof metricToneClasses;
+  badge?: string;
+}) {
+  return (
+    <article className="relative overflow-hidden rounded-lg border bg-card/80 p-5 shadow-xl shadow-black/10 transition-colors hover:border-primary/40">
+      <div className={cn("absolute inset-y-0 left-0 w-1", metricToneClasses[tone])} />
+      <div className="flex items-start gap-4">
+        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-md border", metricToneClasses[tone])}>
+          <Icon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            {badge ? <StatusBadge tone={tone === "danger" ? "danger" : tone === "warning" ? "attention" : "info"}>{badge}</StatusBadge> : null}
+          </div>
+          <strong className="mt-2 block text-2xl font-semibold tracking-normal">{value}</strong>
+          <p className="mt-1 text-sm leading-5 text-muted-foreground">{description}</p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function DashboardInsightStrip({ insight, summary }: { insight: DashboardInsight | null; summary: DashboardSummary }) {
+  const positivePoints = insight?.positivePoints.length ? insight.positivePoints : ["Contas em dia", "Boa margem livre este mes"];
+  const attentionPoints = insight?.attentionPoints.length
+    ? insight.attentionPoints
+    : summary.creditCardRisk === "SAFE"
+      ? ["Continue acompanhando a fatura"]
+      : ["Fatura merece atencao"];
+  const alerts = insight?.alerts.length ? insight.alerts : ["Nenhum alerta critico no momento. Continue assim!"];
+
+  return (
+    <section className="rounded-lg border bg-card/75 p-5">
+      <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto] lg:items-center">
+        <div className="flex items-start gap-4">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
+            <CalendarDays className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold tracking-normal">Resumo do mes</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {insight?.summary ?? "Voce ja consegue ver a grana livre real e os proximos movimentos do mes."}
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <CheckCircle2 className="h-4 w-4 text-primary" />
+            Pontos positivos
+          </p>
+          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
+            {positivePoints.slice(0, 2).map((point) => (
+              <li key={point}>- {point}</li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <AlertTriangle className="h-4 w-4 text-amber-300" />
+            Atencao
+          </p>
+          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
+            {attentionPoints.slice(0, 2).map((point) => (
+              <li key={point}>- {point}</li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <ShieldCheck className="h-4 w-4 text-destructive" />
+            Alertas
+          </p>
+          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
+            {alerts.slice(0, 2).map((point) => (
+              <li key={point}>- {point}</li>
+            ))}
+          </ul>
+        </div>
+
+        <Button asChild variant="secondary">
+          <a href="#calculo-grana-livre">Ver detalhes</a>
+        </Button>
+      </div>
+    </section>
+  );
 }
 
 export default async function DashboardPage() {
@@ -63,183 +189,26 @@ export default async function DashboardPage() {
   ]);
   const insight = insightResult.insight;
   const categoryTotals = buildCategoryTotals(transactions);
-  const primaryCards = summary
-    ? [
-        {
-          label: "Grana livre agora",
-          value: formatCurrency(summary.realFreeMoneyCents),
-          description: "O dinheiro que sobra depois de contas, fatura, gastos e valores reservados.",
-          tone: "healthy" as const,
-          badge: "Principal"
-        },
-        {
-          label: "Renda prevista",
-          value: formatCurrency(summary.expectedIncomeCents),
-          description: "Renda mensal mais entradas extras registradas neste mes."
-        },
-        {
-          label: "Contas pendentes",
-          value: `${summary.pendingExpensesCount} boletos`,
-          description: formatCurrency(summary.pendingExpensesCents)
-        },
-        {
-          label: "Fatura atual",
-          value: formatCurrency(summary.currentInvoiceCents),
-          description: `${summary.futureInstallmentsCount} parcelas abertas neste mes.`
-        }
-      ]
-    : [
-        { label: "Grana livre agora", value: "Aguardando perfil", description: "Configure o onboarding para liberar o calculo." },
-        { label: "Renda prevista", value: "Sem perfil", description: "Informe quanto entra por mes." },
-        { label: "Contas pendentes", value: "Sem dados", description: "Cadastre contas para acompanhar compromissos." },
-        { label: "Fatura atual", value: "Sem dados", description: "Cadastre cartoes e compras para ver a fatura." }
-      ];
-  const secondaryCards = summary
-    ? [
-        {
-          label: "Valor reservado",
-          value: formatCurrency(summary.protectedGoalCents),
-          description: "Meta do mes + reserva de imprevistos."
-        },
-        {
-          label: "Proxima entrada",
-          value: `Dia ${summary.nextPayment.day}`,
-          description: `${summary.nextPayment.label} (${summary.nextPayment.percent}% da renda).`
-        },
-        {
-          label: "Renda extra",
-          value: formatCurrency(summary.extraIncomeCents),
-          description: "Entradas registradas fora da renda principal."
-        },
-        {
-          label: "Gastos avulsos",
-          value: formatCurrency(summary.monthlyTransactionsCents),
-          description: "Despesas do dia a dia registradas neste mes."
-        },
-        {
-          label: "Risco do mes",
-          value: riskLabels[summary.creditCardRisk],
-          description: "Leitura do impacto da fatura na renda.",
-          tone: riskTones[summary.creditCardRisk],
-          badge: "Status"
-        }
-      ]
-    : [];
 
-  return (
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-5 py-6 md:px-8 md:py-8">
-      <PageHeader
-        eyebrow="Meu Derycash"
-        title="Resumo do mes"
-        description={
-          profile
-            ? `Ola, ${session.user.name ?? session.user.email ?? "usuario"}. Sua leitura financeira ja esta carregada.`
-            : "Vamos montar seu perfil financeiro para calcular sua grana livre agora."
-        }
-        helpAction={<HelpButton label="Como usar" />}
-        action={
+  if (!summary) {
+    return (
+      <main className={surfaceClasses.page}>
+        <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p className="inline-flex items-center gap-2 text-sm font-medium text-primary">
+              <Activity className="h-4 w-4" />
+              Resumo financeiro
+            </p>
+            <h1 className="mt-2 text-4xl font-semibold tracking-normal">Resumo financeiro</h1>
+            <p className="mt-3 max-w-2xl text-muted-foreground">
+              Vamos montar seu perfil financeiro para calcular sua grana livre agora.
+            </p>
+          </div>
           <Button asChild>
-            <a href="/onboarding">{profile ? "Editar perfil" : "Configurar onboarding"}</a>
+            <a href="/onboarding">Configurar perfil financeiro</a>
           </Button>
-        }
-      />
+        </header>
 
-      {summary ? (
-        <div className="mt-8">
-          <BufunfometroGauge
-            expectedIncomeCents={summary.expectedIncomeCents}
-            freeMoneyCents={summary.realFreeMoneyCents}
-            risk={summary.creditCardRisk}
-          />
-        </div>
-      ) : null}
-
-      {insight ? (
-        <SectionCard
-          className="mt-6"
-          eyebrow="Resumo inteligente"
-          title="Resumo do mes"
-          action={<StatusBadge tone="info">{insight.generatedBy}</StatusBadge>}
-        >
-          <p className="mt-4 text-muted-foreground">{insight.summary}</p>
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
-            <div>
-              <strong className="text-sm">Pontos bons</strong>
-              <ul className="mt-2 grid gap-2 text-sm text-muted-foreground">
-                {insight.positivePoints.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <strong className="text-sm">Atencao</strong>
-              <ul className="mt-2 grid gap-2 text-sm text-muted-foreground">
-                {insight.attentionPoints.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <strong className="text-sm">Alertas</strong>
-              <ul className="mt-2 grid gap-2 text-sm text-muted-foreground">
-                {(insight.alerts.length > 0 ? insight.alerts : ["Nenhum alerta critico pelas regras atuais."]).map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </SectionCard>
-      ) : null}
-
-      <section className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {primaryCards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </section>
-
-      {summary ? (
-        <>
-          <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {secondaryCards.map((card) => (
-              <MetricCard key={card.label} {...card} />
-            ))}
-          </section>
-
-          <div className="mt-8">
-            <CalculationBreakdownCard
-              title="Entender calculo da grana livre agora"
-              description="Esse resumo mostra de onde veio o valor principal do dashboard."
-              items={[
-                { label: "Renda prevista do mes", value: formatCurrency(summary.expectedIncomeCents), operation: "+" },
-                { label: "Contas pendentes", value: formatCurrency(summary.pendingExpensesCents), operation: "-" },
-                { label: "Fatura atual", value: formatCurrency(summary.currentInvoiceCents), operation: "-" },
-                { label: "Gastos avulsos", value: formatCurrency(summary.monthlyTransactionsCents), operation: "-" },
-                { label: "Valor reservado", value: formatCurrency(summary.protectedGoalCents), operation: "-" },
-                { label: "Grana livre agora", value: formatCurrency(summary.realFreeMoneyCents), operation: "=" }
-              ]}
-              footer="O valor reservado junta meta do mes e reserva de imprevistos para evitar que essa grana vire gasto sem querer."
-            />
-          </div>
-
-          <section className="mt-8">
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_28rem]">
-              <div>
-                <div className="mb-4 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-sm text-secondary">Raio-X da grana</p>
-                    <h2 className="mt-2 text-2xl font-semibold tracking-normal">Gastos por categoria</h2>
-                  </div>
-                  <Button asChild variant="secondary">
-                    <a href="/gastos">Registrar gasto</a>
-                  </Button>
-                </div>
-                <SpendingCategoryChart data={categoryTotals} />
-              </div>
-              <MonthlyTimeline events={timeline.events} />
-            </div>
-          </section>
-        </>
-      ) : (
         <EmptyState
           className="mt-8"
           icon={PiggyBank}
@@ -249,6 +218,174 @@ export default async function DashboardPage() {
           action={
             <Button asChild>
               <a href="/onboarding">Configurar perfil financeiro</a>
+            </Button>
+          }
+        />
+      </main>
+    );
+  }
+
+  const metricCards = [
+    {
+      label: "Grana livre agora",
+      value: formatCurrency(summary.realFreeMoneyCents),
+      description: `${Math.round((summary.realFreeMoneyCents / Math.max(summary.expectedIncomeCents, 1)) * 100)}% da renda livre.`,
+      icon: WalletCards,
+      tone: "primary" as const,
+      badge: "Principal"
+    },
+    {
+      label: "Renda prevista",
+      value: formatCurrency(summary.expectedIncomeCents),
+      description: "Mes atual.",
+      icon: CircleDollarSign,
+      tone: "secondary" as const
+    },
+    {
+      label: "Contas pendentes",
+      value: `${summary.pendingExpensesCount} boletos`,
+      description: summary.pendingExpensesCount > 0 ? formatCurrency(summary.pendingExpensesCents) : "Tudo em dia.",
+      icon: ReceiptText,
+      tone: "accent" as const
+    },
+    {
+      label: "Fatura atual",
+      value: formatCurrency(summary.currentInvoiceCents),
+      description: `${summary.futureInstallmentsCount} parcelas abertas.`,
+      icon: CreditCard,
+      tone: "danger" as const
+    },
+    {
+      label: "Valor reservado",
+      value: formatCurrency(summary.protectedGoalCents),
+      description: "Meta do mes + reserva.",
+      icon: ShieldCheck,
+      tone: "accent" as const
+    },
+    {
+      label: "Proxima entrada",
+      value: `Dia ${summary.nextPayment.day}`,
+      description: `${summary.nextPayment.label} - ${summary.nextPayment.percent}% da renda.`,
+      icon: CalendarDays,
+      tone: "primary" as const
+    },
+    {
+      label: "Renda extra",
+      value: formatCurrency(summary.extraIncomeCents),
+      description: "Neste mes.",
+      icon: CircleDollarSign,
+      tone: "secondary" as const
+    },
+    {
+      label: "Gastos avulsos",
+      value: formatCurrency(summary.monthlyTransactionsCents),
+      description: "Este mes.",
+      icon: PiggyBank,
+      tone: "warning" as const
+    },
+    {
+      label: "Risco do mes",
+      value: riskLabels[summary.creditCardRisk],
+      description: riskLabels[summary.creditCardRisk] === "Baixo" ? "Situacao sob controle." : "Confira a fatura.",
+      icon: HeartPulse,
+      tone: summary.creditCardRisk === "SAFE" ? ("primary" as const) : ("danger" as const),
+      badge: riskLabels[summary.creditCardRisk]
+    }
+  ];
+
+  return (
+    <main className={surfaceClasses.page}>
+      <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+        <div className="max-w-3xl">
+          <p className="inline-flex items-center gap-2 text-sm font-medium text-primary">
+            <Activity className="h-4 w-4" />
+            Resumo financeiro
+          </p>
+          <h1 className="mt-2 text-4xl font-semibold tracking-normal">Resumo financeiro</h1>
+          <p className="mt-3 text-base leading-7 text-muted-foreground">
+            Veja sua saude financeira e tome decisoes com mais confianca.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <HelpButton label="Como usar" />
+          <Button asChild>
+            <a href="/gastos">
+              <PiggyBank className="h-4 w-4" />
+              Registrar gasto
+            </a>
+          </Button>
+        </div>
+      </header>
+
+      <div className="mt-8">
+        <BufunfometroGauge
+          expectedIncomeCents={summary.expectedIncomeCents}
+          freeMoneyCents={summary.realFreeMoneyCents}
+          risk={summary.creditCardRisk}
+        />
+      </div>
+
+      <div className="mt-5">
+        <DashboardInsightStrip insight={insight} summary={summary} />
+      </div>
+
+      <section className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        {metricCards.slice(0, 5).map((card) => (
+          <DashboardMetricCard key={card.label} {...card} />
+        ))}
+      </section>
+
+      <section className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {metricCards.slice(5).map((card) => (
+          <DashboardMetricCard key={card.label} {...card} />
+        ))}
+      </section>
+
+      <div className="mt-6" id="calculo-grana-livre">
+        <CalculationBreakdownCard
+          title="Entender calculo da grana livre agora"
+          description="Esse resumo mostra de onde veio o valor principal do dashboard."
+          items={[
+            { label: "Renda prevista do mes", value: formatCurrency(summary.expectedIncomeCents), operation: "+" },
+            { label: "Contas pendentes", value: formatCurrency(summary.pendingExpensesCents), operation: "-" },
+            { label: "Fatura atual", value: formatCurrency(summary.currentInvoiceCents), operation: "-" },
+            { label: "Gastos avulsos", value: formatCurrency(summary.monthlyTransactionsCents), operation: "-" },
+            { label: "Valor reservado", value: formatCurrency(summary.protectedGoalCents), operation: "-" },
+            { label: "Grana livre agora", value: formatCurrency(summary.realFreeMoneyCents), operation: "=" }
+          ]}
+          footer="O valor reservado junta meta do mes e reserva de imprevistos para evitar que essa grana vire gasto sem querer."
+        />
+      </div>
+
+      <section className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_34rem]">
+        <SectionCard
+          title="Gastos por categoria"
+          description={`Total gasto no mes: ${formatCurrency(summary.monthlyTransactionsCents)}.`}
+          action={
+            <Button asChild variant="ghost">
+              <a href="/gastos">
+                Ver analise completa
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </Button>
+          }
+        >
+          <SpendingCategoryChart data={categoryTotals} />
+        </SectionCard>
+
+        <MonthlyTimeline events={timeline.events} />
+      </section>
+
+      {profile ? null : (
+        <EmptyState
+          className="mt-8"
+          icon={PiggyBank}
+          eyebrow="Perfil financeiro"
+          title="Perfil incompleto"
+          description="Revise o onboarding para deixar os calculos mais precisos."
+          action={
+            <Button asChild>
+              <a href="/onboarding">Editar perfil financeiro</a>
             </Button>
           }
         />

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { animate } from "animejs";
+import { Activity, Calculator } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type BufunfometroGaugeProps = {
@@ -73,10 +75,13 @@ export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }:
   }, [circumference, freeMoneyCents, ratio]);
 
   return (
-    <section className="relative overflow-hidden rounded-lg border bg-card p-6 shadow-2xl shadow-black/25">
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-accent" />
-      <div className="flex flex-col gap-6 md:flex-row md:items-center">
-        <div className="relative mx-auto h-48 w-48 shrink-0">
+    <section className="relative overflow-hidden rounded-lg border border-secondary/30 bg-gradient-to-br from-secondary/10 via-card to-accent/15 p-6 shadow-2xl shadow-black/25">
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-primary via-secondary to-accent" />
+      <div className="absolute -left-16 bottom-0 h-52 w-52 rounded-full bg-secondary/10 blur-3xl" />
+      <div className="absolute -right-20 top-0 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
+
+      <div className="relative z-10 grid gap-8 xl:grid-cols-[16rem_minmax(0,1fr)_18rem] xl:items-center">
+        <div className="relative mx-auto h-56 w-56 shrink-0">
           <svg className="-rotate-90" height="192" viewBox="0 0 192 192" width="192" aria-hidden="true">
             <circle cx="96" cy="96" fill="none" r="72" stroke="hsl(var(--muted))" strokeWidth="18" />
             <circle
@@ -101,26 +106,42 @@ export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }:
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">R$</span>
               <span ref={valueRef} className="block text-3xl font-semibold tracking-normal">
                 {displayValue}
               </span>
-              <span className="mt-1 block text-xs uppercase text-muted-foreground">livres agora</span>
+              <span className="mt-1 block text-sm text-muted-foreground">grana livre agora</span>
             </div>
           </div>
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-secondary">Meu Bufunfometro</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-normal md:text-5xl">Quanto da grana ainda respira?</h1>
+          <p className="inline-flex items-center gap-2 text-sm font-medium text-primary">
+            <Activity className="h-4 w-4" />
+            Resultado financeiro
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-normal md:text-4xl">Quanto da grana ainda respira?</h2>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">{riskDetails.message}</p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <span className={cn("rounded-md bg-background px-3 py-2 text-sm font-medium", riskDetails.tone)}>
+            <span className={cn("rounded-md border border-primary/25 bg-primary/10 px-3 py-2 text-sm font-medium", riskDetails.tone)}>
               {riskDetails.label}
             </span>
-            <span className="rounded-md bg-background px-3 py-2 text-sm text-muted-foreground">
+            <span className="rounded-md border bg-background/50 px-3 py-2 text-sm text-muted-foreground">
               {Math.round(ratio * 100)}% da renda prevista livre
             </span>
           </div>
+        </div>
+
+        <div className="grid justify-items-center gap-4 text-center">
+          <div className="grid h-32 w-32 place-items-center rounded-full border border-primary/30 bg-primary/10 text-primary shadow-2xl shadow-primary/10">
+            <Activity className="h-20 w-20" />
+          </div>
+          <Button asChild variant="secondary">
+            <a href="#calculo-grana-livre">
+              <Calculator className="h-4 w-4" />
+              Entender calculo
+            </a>
+          </Button>
         </div>
       </div>
     </section>
