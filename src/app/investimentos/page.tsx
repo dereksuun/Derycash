@@ -1,17 +1,17 @@
 import { redirect } from "next/navigation";
+import { Brain, BriefcaseBusiness, FileUp, ShieldCheck, TrendingUp } from "lucide-react";
 import { auth } from "@/auth";
+import { MetricCard } from "@/components/app/metric-card";
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import { StatusBadge } from "@/components/app/status-badge";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { HelpButton } from "@/components/help/help-button";
 import { Button } from "@/components/ui/button";
 import { analyzeInvestment, getInvestmentPortfolio, simulateInvestment } from "@/lib/api";
+import { formatCurrency } from "@/lib/ui/formatters";
+import { surfaceClasses } from "@/lib/ui/tokens";
 import { createInvestmentMovement } from "./actions";
-
-const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL"
-});
-
-function formatCurrency(cents: number) {
-  return currencyFormatter.format(cents / 100);
-}
 
 function reaisToCents(value: string | undefined) {
   const normalized = String(value ?? "0").replace(/\./g, "").replace(",", ".");
@@ -84,35 +84,42 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
       })
     : null;
   const portfolio = await getInvestmentPortfolio(session.user).catch(() => null);
+  const investedCents = portfolio?.positions.reduce((total, position) => total + position.investedCents, 0) ?? 0;
+  const positionsCount = portfolio?.positions.length ?? 0;
+  const importsCount = portfolio?.imports.length ?? 0;
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-6 py-8 md:px-8">
-      <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-        <div>
-          <p className="text-sm text-secondary">grana plantada</p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-normal">Simulador de investimentos</h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Estime cenarios de crescimento com aportes mensais, prazo e taxa anual. Use como estudo, nao como ordem.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="secondary">
-            <a href="/investimentos/importar">Importar extrato</a>
-          </Button>
-          <Button asChild variant="secondary">
-            <a href="/indicadores">Indicadores</a>
-          </Button>
-          <Button asChild>
-            <a href="/dashboard">Dashboard</a>
-          </Button>
-        </div>
-      </header>
+    <main className={surfaceClasses.page}>
+      <PageHeader
+        eyebrow="Investimentos"
+        title="Carteira, analise e simulacoes"
+        description="Acompanhe posicoes, importe extratos, analise ativos e projete cenarios sem transformar a IA em recomendacao de compra."
+        helpAction={<HelpButton label="Tutorial da pagina" />}
+        action={
+          <>
+            <Button asChild variant="secondary">
+              <a href="/investimentos/importar">Importar extrato</a>
+            </Button>
+            <Button asChild variant="secondary">
+              <a href="/indicadores">Indicadores</a>
+            </Button>
+            <Button asChild>
+              <a href="/dashboard">Dashboard</a>
+            </Button>
+          </>
+        }
+      />
 
-      <section className="mt-8 rounded-lg border border-secondary/40 bg-secondary/10 p-5 text-secondary">
-        O Bufunfometro nao fornece recomendacao financeira profissional. As informacoes exibidas sao educativas e servem
-        para organizacao pessoal e simulacoes. Antes de investir, estude os produtos e considere seu perfil, seus
-        objetivos e os riscos envolvidos.
-      </section>
+      <SectionCard
+        className="mt-8 border-secondary/40 bg-secondary/10"
+        title="Leitura educativa"
+        description="O Derycash nao fornece recomendacao financeira profissional. As informacoes servem para organizacao pessoal, estudo e simulacoes."
+        action={<ShieldCheck aria-hidden="true" className="h-5 w-5 text-secondary" />}
+      >
+        <p className="text-sm leading-6 text-secondary">
+          Antes de investir, estude os produtos, riscos, prazos, custos e como cada decisao conversa com seus objetivos.
+        </p>
+      </SectionCard>
 
       {portfolio ? (
         <section className="mt-8 grid gap-4">
@@ -126,6 +133,27 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
             </Button>
           </div>
 
+          <div className="grid gap-4 md:grid-cols-3">
+            <MetricCard
+              label="Total aplicado"
+              value={formatCurrency(investedCents)}
+              description="Soma das posicoes importadas ou registradas manualmente."
+              tone="healthy"
+            />
+            <MetricCard
+              label="Ativos na carteira"
+              value={String(positionsCount)}
+              description="Quantidade de posicoes consolidadas."
+              badge="Carteira"
+            />
+            <MetricCard
+              label="Importacoes"
+              value={String(importsCount)}
+              description="Lotes de importacao ja processados."
+              badge="Extratos"
+            />
+          </div>
+
           {portfolio.positions.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {portfolio.positions.slice(0, 6).map((position) => (
@@ -135,9 +163,7 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
                       <p className="text-sm text-muted-foreground">{position.platform.name}</p>
                       <strong className="mt-2 block text-2xl">{position.asset.ticker}</strong>
                     </div>
-                    <span className="rounded-md bg-background px-2 py-1 text-xs text-muted-foreground">
-                      {position.asset.assetType}
-                    </span>
+                    <StatusBadge>{position.asset.assetType}</StatusBadge>
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
                     <div>
@@ -157,13 +183,17 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
               ))}
             </div>
           ) : (
-            <article className="rounded-lg border border-dashed bg-card p-6">
-              <p className="text-sm text-muted-foreground">Nenhuma posicao importada ainda.</p>
-              <h3 className="mt-2 text-2xl font-semibold tracking-normal">A carteira ainda esta no modo manual.</h3>
-              <p className="mt-3 max-w-2xl text-muted-foreground">
-                Importe o CSV padrao para criar movimentos e posicoes sem digitar tudo linha por linha.
-              </p>
-            </article>
+            <EmptyState
+              icon={BriefcaseBusiness}
+              eyebrow="Carteira"
+              title="Nenhuma posicao importada ainda"
+              description="Importe o CSV padrao ou registre um movimento manual para criar posicoes sem digitar tudo linha por linha."
+              action={
+                <Button asChild>
+                  <a href="/investimentos/importar">Importar extrato</a>
+                </Button>
+              }
+            />
           )}
 
           {portfolio.imports.length > 0 ? (
@@ -175,7 +205,7 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
                     <span>
                       {item.institution} / {item.fileType}
                     </span>
-                    <span className="text-sm text-muted-foreground">{item.status}</span>
+                    <StatusBadge tone={item.status === "CONFIRMED" ? "healthy" : "info"}>{item.status}</StatusBadge>
                   </div>
                 ))}
               </div>
@@ -304,14 +334,17 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
           <Button type="submit">Salvar movimento</Button>
         </form>
 
-        <section className="rounded-lg border border-dashed bg-card p-6">
-          <p className="text-sm text-muted-foreground">Importacao continua sendo o caminho principal.</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-normal">Manual entra como rede de seguranca.</h2>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            O Derycash atualiza a posicao com regras deterministicas para compra, venda e posicao inicial. Proventos
-            entram como movimento financeiro sem alterar quantidade.
-          </p>
-        </section>
+        <EmptyState
+          icon={FileUp}
+          eyebrow="Importacao primeiro"
+          title="Manual entra como rede de seguranca"
+          description="O Derycash atualiza a posicao com regras deterministicas para compra, venda e posicao inicial. Proventos entram como movimento financeiro sem alterar quantidade."
+          action={
+            <Button asChild variant="secondary">
+              <a href="/investimentos/importar">Ir para importacao</a>
+            </Button>
+          }
+        />
       </section>
 
       <section className="mt-8 grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
@@ -496,14 +529,12 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
             </div>
           </section>
         ) : (
-          <section className="rounded-lg border border-dashed bg-card p-6">
-            <p className="text-sm text-muted-foreground">Nenhum ativo analisado ainda.</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-normal">Digite um ticker para gerar leitura.</h2>
-            <p className="mt-3 max-w-2xl text-muted-foreground">
-              Quando a NVIDIA estiver configurada, a resposta vem da IA validada por schema. Sem chave, o backend usa
-              fallback educativo e seguro.
-            </p>
-          </section>
+          <EmptyState
+            icon={Brain}
+            eyebrow="Investment Intelligence"
+            title="Digite um ticker para gerar leitura"
+            description="Quando a NVIDIA estiver configurada, a resposta vem da IA validada por schema. Sem chave, o backend usa fallback educativo e seguro."
+          />
         )}
       </section>
 
@@ -595,13 +626,12 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
             </article>
           </section>
         ) : (
-          <section className="rounded-lg border border-dashed bg-card p-6">
-            <p className="text-sm text-muted-foreground">Nenhuma simulacao feita ainda.</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-normal">Plante a grana no papel primeiro.</h2>
-            <p className="mt-3 max-w-2xl text-muted-foreground">
-              Rode cenarios com taxas estimadas e compare prazo, liquidez, risco e custos antes de estudar produtos reais.
-            </p>
-          </section>
+          <EmptyState
+            icon={TrendingUp}
+            eyebrow="Simulacao"
+            title="Plante a grana no papel primeiro"
+            description="Rode cenarios com taxas estimadas e compare prazo, liquidez, risco e custos antes de estudar produtos reais."
+          />
         )}
       </section>
     </main>
