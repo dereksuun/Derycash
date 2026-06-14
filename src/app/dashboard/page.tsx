@@ -1,10 +1,17 @@
 import { redirect } from "next/navigation";
+import { PiggyBank } from "lucide-react";
 import { auth } from "@/auth";
+import { MetricCard } from "@/components/app/metric-card";
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { BufunfometroGauge } from "@/components/dashboard/bufunfometro-gauge";
-import { MotionCard } from "@/components/motion/motion-card";
 import { SpendingCategoryChart } from "@/components/charts/spending-category-chart";
 import { MonthlyTimeline } from "@/components/dashboard/monthly-timeline";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { CalculationBreakdownCard } from "@/components/help/calculation-breakdown-card";
+import { HelpButton } from "@/components/help/help-button";
 import {
   getDashboardInsight,
   getDashboardSummary,
@@ -12,21 +19,20 @@ import {
   getTransactions,
   type DashboardSummary
 } from "@/lib/api";
-
-const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL"
-});
-
-function formatCurrency(cents: number) {
-  return currencyFormatter.format(cents / 100);
-}
+import { formatCurrency } from "@/lib/ui/formatters";
 
 const riskLabels: Record<DashboardSummary["creditCardRisk"], string> = {
   SAFE: "Seguro",
   ATTENTION: "Atencao",
   DANGEROUS: "Perigoso",
   CHAOTIC: "Sobrevivencia"
+};
+
+const riskTones: Record<DashboardSummary["creditCardRisk"], "healthy" | "attention" | "danger"> = {
+  SAFE: "healthy",
+  ATTENTION: "attention",
+  DANGEROUS: "danger",
+  CHAOTIC: "danger"
 };
 
 function buildCategoryTotals(transactions: Awaited<ReturnType<typeof getTransactions>>) {
@@ -57,39 +63,86 @@ export default async function DashboardPage() {
   ]);
   const insight = insightResult.insight;
   const categoryTotals = buildCategoryTotals(transactions);
-  const cards = summary
+  const primaryCards = summary
     ? [
-        { label: "grana livre real", value: formatCurrency(summary.realFreeMoneyCents) },
-        { label: "Renda prevista", value: formatCurrency(summary.expectedIncomeCents) },
-        { label: "Contas pendentes", value: `${summary.pendingExpensesCount} boletos` },
-        { label: "Fatura atual", value: formatCurrency(summary.currentInvoiceCents) }
+        {
+          label: "Grana livre agora",
+          value: formatCurrency(summary.realFreeMoneyCents),
+          description: "O dinheiro que sobra depois de contas, fatura, gastos e valores reservados.",
+          tone: "healthy" as const,
+          badge: "Principal"
+        },
+        {
+          label: "Renda prevista",
+          value: formatCurrency(summary.expectedIncomeCents),
+          description: "Renda mensal mais entradas extras registradas neste mes."
+        },
+        {
+          label: "Contas pendentes",
+          value: `${summary.pendingExpensesCount} boletos`,
+          description: formatCurrency(summary.pendingExpensesCents)
+        },
+        {
+          label: "Fatura atual",
+          value: formatCurrency(summary.currentInvoiceCents),
+          description: `${summary.futureInstallmentsCount} parcelas abertas neste mes.`
+        }
       ]
     : [
-        { label: "grana livre real", value: "Aguardando onboarding" },
-        { label: "Renda prevista", value: "Configure seu perfil" },
-        { label: "Contas pendentes", value: "Sem dados ainda" },
-        { label: "Fatura atual", value: "Sem dados ainda" }
+        { label: "Grana livre agora", value: "Aguardando perfil", description: "Configure o onboarding para liberar o calculo." },
+        { label: "Renda prevista", value: "Sem perfil", description: "Informe quanto entra por mes." },
+        { label: "Contas pendentes", value: "Sem dados", description: "Cadastre contas para acompanhar compromissos." },
+        { label: "Fatura atual", value: "Sem dados", description: "Cadastre cartoes e compras para ver a fatura." }
       ];
+  const secondaryCards = summary
+    ? [
+        {
+          label: "Valor reservado",
+          value: formatCurrency(summary.protectedGoalCents),
+          description: "Meta do mes + reserva de imprevistos."
+        },
+        {
+          label: "Proxima entrada",
+          value: `Dia ${summary.nextPayment.day}`,
+          description: `${summary.nextPayment.label} (${summary.nextPayment.percent}% da renda).`
+        },
+        {
+          label: "Renda extra",
+          value: formatCurrency(summary.extraIncomeCents),
+          description: "Entradas registradas fora da renda principal."
+        },
+        {
+          label: "Gastos avulsos",
+          value: formatCurrency(summary.monthlyTransactionsCents),
+          description: "Despesas do dia a dia registradas neste mes."
+        },
+        {
+          label: "Risco do mes",
+          value: riskLabels[summary.creditCardRisk],
+          description: "Leitura do impacto da fatura na renda.",
+          tone: riskTones[summary.creditCardRisk],
+          badge: "Status"
+        }
+      ]
+    : [];
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-5 py-6 md:px-8 md:py-8">
-      <header className="flex flex-col gap-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-sm text-secondary">Meu Derycash</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-normal md:text-4xl">Resumo financeiro</h1>
-          </div>
+      <PageHeader
+        eyebrow="Meu Derycash"
+        title="Resumo do mes"
+        description={
+          profile
+            ? `Ola, ${session.user.name ?? session.user.email ?? "usuario"}. Sua leitura financeira ja esta carregada.`
+            : "Vamos montar seu perfil financeiro para calcular sua grana livre agora."
+        }
+        helpAction={<HelpButton label="Como usar" />}
+        action={
           <Button asChild>
             <a href="/onboarding">{profile ? "Editar perfil" : "Configurar onboarding"}</a>
           </Button>
-        </div>
-        <div>
-          <p className="mt-3 text-muted-foreground">
-            Ola, {session.user.name ?? session.user.email ?? "usuario"}.{" "}
-            {profile ? "Seu perfil financeiro inicial ja esta carregado." : "Vamos montar seu perfil financeiro."}
-          </p>
-        </div>
-      </header>
+        }
+      />
 
       {summary ? (
         <div className="mt-8">
@@ -102,16 +155,12 @@ export default async function DashboardPage() {
       ) : null}
 
       {insight ? (
-        <section className="mt-6 rounded-lg border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-secondary">Resumo inteligente</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-normal">Leitura do mes</h2>
-            </div>
-            <span className="rounded-md bg-background px-3 py-1 text-xs uppercase text-muted-foreground">
-              {insight.generatedBy}
-            </span>
-          </div>
+        <SectionCard
+          className="mt-6"
+          eyebrow="Resumo inteligente"
+          title="Resumo do mes"
+          action={<StatusBadge tone="info">{insight.generatedBy}</StatusBadge>}
+        >
           <p className="mt-4 text-muted-foreground">{insight.summary}</p>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <div>
@@ -139,48 +188,38 @@ export default async function DashboardPage() {
               </ul>
             </div>
           </div>
-        </section>
+        </SectionCard>
       ) : null}
 
       <section className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card, index) => (
-          <MotionCard key={card.label} delay={index * 80}>
-            <p className="text-sm text-muted-foreground">{card.label}</p>
-            <strong className="mt-3 block text-2xl font-semibold">{card.value}</strong>
-          </MotionCard>
+        {primaryCards.map((card) => (
+          <MetricCard key={card.label} {...card} />
         ))}
       </section>
 
       {summary ? (
         <>
           <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <MotionCard delay={360}>
-              <p className="text-sm text-muted-foreground">Meta protegida</p>
-              <strong className="mt-3 block text-2xl font-semibold">
-                {formatCurrency(summary.protectedGoalCents)}
-              </strong>
-            </MotionCard>
-            <MotionCard delay={440}>
-              <p className="text-sm text-muted-foreground">Proximo pagamento</p>
-              <strong className="mt-3 block text-2xl font-semibold">
-                Dia {summary.nextPayment.day} ({summary.nextPayment.percent}%)
-              </strong>
-            </MotionCard>
-            <MotionCard delay={520}>
-              <p className="text-sm text-muted-foreground">Renda extra</p>
-              <strong className="mt-3 block text-2xl font-semibold">{formatCurrency(summary.extraIncomeCents)}</strong>
-            </MotionCard>
-            <MotionCard delay={600}>
-              <p className="text-sm text-muted-foreground">Gastos avulsos</p>
-              <strong className="mt-3 block text-2xl font-semibold">
-                {formatCurrency(summary.monthlyTransactionsCents)}
-              </strong>
-            </MotionCard>
-            <MotionCard delay={680}>
-              <p className="text-sm text-muted-foreground">Risco do mes</p>
-              <strong className="mt-3 block text-2xl font-semibold">{riskLabels[summary.creditCardRisk]}</strong>
-            </MotionCard>
+            {secondaryCards.map((card) => (
+              <MetricCard key={card.label} {...card} />
+            ))}
           </section>
+
+          <div className="mt-8">
+            <CalculationBreakdownCard
+              title="Entender calculo da grana livre agora"
+              description="Esse resumo mostra de onde veio o valor principal do dashboard."
+              items={[
+                { label: "Renda prevista do mes", value: formatCurrency(summary.expectedIncomeCents), operation: "+" },
+                { label: "Contas pendentes", value: formatCurrency(summary.pendingExpensesCents), operation: "-" },
+                { label: "Fatura atual", value: formatCurrency(summary.currentInvoiceCents), operation: "-" },
+                { label: "Gastos avulsos", value: formatCurrency(summary.monthlyTransactionsCents), operation: "-" },
+                { label: "Valor reservado", value: formatCurrency(summary.protectedGoalCents), operation: "-" },
+                { label: "Grana livre agora", value: formatCurrency(summary.realFreeMoneyCents), operation: "=" }
+              ]}
+              footer="O valor reservado junta meta do mes e reserva de imprevistos para evitar que essa grana vire gasto sem querer."
+            />
+          </div>
 
           <section className="mt-8">
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_28rem]">
@@ -201,13 +240,18 @@ export default async function DashboardPage() {
           </section>
         </>
       ) : (
-        <section className="mt-8 rounded-lg border border-dashed bg-card p-6">
-          <p className="text-sm text-muted-foreground">Nenhum perfil financeiro salvo ainda.</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-normal">Comece pelo onboarding</h2>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Depois de salvar renda, meta mensal e dias de pagamento, este painel passa a mostrar seu resumo real.
-          </p>
-        </section>
+        <EmptyState
+          className="mt-8"
+          icon={PiggyBank}
+          eyebrow="Perfil financeiro"
+          title="Comece pelo onboarding"
+          description="Depois de salvar renda, valor reservado e dias de pagamento, este painel passa a mostrar sua grana livre agora."
+          action={
+            <Button asChild>
+              <a href="/onboarding">Configurar perfil financeiro</a>
+            </Button>
+          }
+        />
       )}
     </main>
   );
