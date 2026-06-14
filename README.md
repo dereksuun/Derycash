@@ -2,6 +2,10 @@
 
 Interface web do Derycash, uma aplicacao de controle financeiro pessoal focada em mostrar a grana livre real.
 
+## Documentacao
+
+As decisoes de produto, UX, design system, seguranca, investimentos, motion e backlog ficam em [docs/](./docs/README.md).
+
 ## Stack
 
 - Next.js App Router
@@ -36,9 +40,9 @@ Interface web do Derycash, uma aplicacao de controle financeiro pessoal focada e
 ## Fluxo principal
 
 1. Usuario entra por `/login`.
-2. Configura renda, dias de pagamento, meta e margem em `/onboarding`.
+2. Configura renda, dias de pagamento, valor reservado e reserva de imprevistos em `/onboarding`.
 3. Cadastra contas, cartoes, compras, gastos e metas.
-4. O dashboard calcula a grana livre real considerando renda, contas, fatura, gastos, meta e margem.
+4. O dashboard calcula a grana livre real considerando renda, contas, fatura, gastos e valores reservados.
 5. O simulador "Posso Gastar?" mostra impacto e risco antes de uma compra.
 
 ## Ambiente
