@@ -22,20 +22,16 @@ describe("api helpers", () => {
     vi.unstubAllGlobals();
   });
 
-  it("builds the temporary user headers from the authenticated user", () => {
-    expect(getApiUserId({ email: "user@example.com", name: "User" })).toBe("user@example.com");
-    expect(getApiUserHeaders({ email: "user@example.com", name: "User" })).toEqual({
-      "x-user-id": "user@example.com",
-      "x-user-email": "user@example.com",
-      "x-user-name": "User"
-    });
+  it("builds Bearer headers from the app token", () => {
+    expect(getApiUserId({ id: "user-id", email: "user@example.com", appToken: "token" })).toBe("user-id");
     expect(getApiUserHeaders({ appToken: "token" })).toEqual({
       Authorization: "Bearer token"
     });
   });
 
-  it("throws when the user cannot be identified", () => {
-    expect(() => getApiUserHeaders({})).toThrow("Nao foi possivel identificar");
+  it("throws when the app token is missing", () => {
+    expect(getApiUserId({ email: "user@example.com", name: "User" })).toBeNull();
+    expect(() => getApiUserHeaders({ email: "user@example.com", name: "User" })).toThrow("Sessao sem token");
   });
 
   it("posts can-i-buy simulations with auth headers and json body", async () => {
@@ -93,7 +89,7 @@ describe("api helpers", () => {
     });
 
     const preview = await previewInvestmentImport(
-      { email: "user@example.com" },
+      { email: "user@example.com", appToken: "token" },
       {
         institution: "XP",
         fileType: "CSV",
@@ -109,7 +105,7 @@ describe("api helpers", () => {
     mockFetch({ error: "boom" }, false);
 
     await expect(
-      analyzeInvestment({ email: "user@example.com" }, { ticker: "PETR4" })
+      analyzeInvestment({ email: "user@example.com", appToken: "token" }, { ticker: "PETR4" })
     ).rejects.toThrow("Nao foi possivel gerar a analise inteligente.");
   });
 });

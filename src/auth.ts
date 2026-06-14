@@ -4,6 +4,26 @@ import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import { getApiUrl, type AuthUser } from "@/lib/api";
 
+async function exchangeSocialLogin(path: "/api/auth/google" | "/api/auth/github", body: unknown) {
+  const response = await fetch(`${getApiUrl()}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel concluir o login social no Derycash.");
+  }
+
+  const data = (await response.json()) as { token?: string; user?: AuthUser };
+
+  if (!data.token || !data.user) {
+    throw new Error("Login social sem token do app.");
+  }
+
+  return data as { token: string; user: AuthUser };
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   trustHost: true,
   providers: [
@@ -27,6 +47,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         const data = (await response.json()) as { token: string; user: AuthUser };
+
+        if (!data.token) {
+          return null;
+        }
 
         return {
           id: data.user.id,
@@ -79,6 +103,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (!isInternalRoute) return true;
       if (!session?.user) return false;
 
+      if (!session.user.appToken) {
+        return Response.redirect(new URL("/login", request.nextUrl));
+      }
+
       const mustChangePassword = Boolean(session.user.mustChangePassword);
 
       if (mustChangePassword && !request.nextUrl.pathname.startsWith("/trocar-senha")) {
@@ -99,41 +127,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
 
       if (account?.provider === "google" && account.id_token) {
-        const response = await fetch(`${getApiUrl()}/api/auth/google`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ idToken: account.id_token })
-        });
-
-        if (response.ok) {
-          const data = (await response.json()) as { token: string; user: AuthUser };
-          token.appToken = data.token;
-          token.role = data.user.role;
-          token.mustChangePassword = data.user.mustChangePassword;
-          token.name = data.user.name;
-          token.email = data.user.email;
-          token.picture = data.user.image;
-          token.sub = data.user.id;
-        }
+        const data = await exchangeSocialLogin("/api/auth/google", { idToken: account.id_token });
+        token.appToken = data.token;
+        token.role = data.user.role;
+        token.mustChangePassword = data.user.mustChangePassword;
+        token.name = data.user.name;
+        token.email = data.user.email;
+        token.picture = data.user.image;
+        token.sub = data.user.id;
       }
 
       if (account?.provider === "github" && account.access_token) {
-        const response = await fetch(`${getApiUrl()}/api/auth/github`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ accessToken: account.access_token })
-        });
-
-        if (response.ok) {
-          const data = (await response.json()) as { token: string; user: AuthUser };
-          token.appToken = data.token;
-          token.role = data.user.role;
-          token.mustChangePassword = data.user.mustChangePassword;
-          token.name = data.user.name;
-          token.email = data.user.email;
-          token.picture = data.user.image;
-          token.sub = data.user.id;
-        }
+        const data = await exchangeSocialLogin("/api/auth/github", { accessToken: account.access_token });
+        token.appToken = data.token;
+        token.role = data.user.role;
+        token.mustChangePassword = data.user.mustChangePassword;
+        token.name = data.user.name;
+        token.email = data.user.email;
+        token.picture = data.user.image;
+        token.sub = data.user.id;
       }
 
       return token;

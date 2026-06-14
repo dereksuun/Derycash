@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RouteFrame } from "@/components/layout/route-frame";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +14,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className="dark">
-      <body>{children}</body>
+      <body>
+        <RouteFrame>{children}</RouteFrame>
+      </body>
     </html>
   );
 }

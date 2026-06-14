@@ -50,7 +50,6 @@ export function LoginForm({ githubEnabled, googleEnabled }: LoginFormProps) {
             name="email"
             type="email"
             autoComplete="email"
-            defaultValue="deryck.ferreira30@gmail.com"
             required
           />
         </label>

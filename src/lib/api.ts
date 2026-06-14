@@ -395,26 +395,20 @@ type MarketIndicatorsResponse = {
 };
 
 export function getApiUserId(user: ApiUser) {
-  return user.email ?? user.name ?? null;
+  if (!user.appToken) {
+    return null;
+  }
+
+  return user.id ?? user.email ?? user.name ?? null;
 }
 
 export function getApiUserHeaders(user: ApiUser): Record<string, string> {
-  if (user.appToken) {
-    return {
-      Authorization: `Bearer ${user.appToken}`
-    };
-  }
-
-  const userId = getApiUserId(user);
-
-  if (!userId) {
-    throw new Error("Nao foi possivel identificar o usuario da sessao.");
+  if (!user.appToken) {
+    throw new Error("Sessao sem token do app. Faca login novamente.");
   }
 
   return {
-    "x-user-id": userId,
-    "x-user-email": user.email ?? "",
-    "x-user-name": user.name ?? ""
+    Authorization: `Bearer ${user.appToken}`
   };
 }
 

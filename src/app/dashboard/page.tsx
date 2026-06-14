@@ -5,7 +5,6 @@ import { BufunfometroGauge } from "@/components/dashboard/bufunfometro-gauge";
 import { MotionCard } from "@/components/motion/motion-card";
 import { SpendingCategoryChart } from "@/components/charts/spending-category-chart";
 import { MonthlyTimeline } from "@/components/dashboard/monthly-timeline";
-import { DashboardNav } from "@/components/layout/dashboard-nav";
 import {
   getDashboardInsight,
   getDashboardSummary,
@@ -84,7 +83,6 @@ export default async function DashboardPage() {
             <a href="/onboarding">{profile ? "Editar perfil" : "Configurar onboarding"}</a>
           </Button>
         </div>
-        <DashboardNav />
         <div>
           <p className="mt-3 text-muted-foreground">
             Ola, {session.user.name ?? session.user.email ?? "usuario"}.{" "}
