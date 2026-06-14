@@ -96,6 +96,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         "/posso-gastar",
         "/investimentos",
         "/indicadores",
+        "/admin",
         "/configuracoes",
         "/trocar-senha"
       ].some((path) => request.nextUrl.pathname.startsWith(path));
@@ -105,6 +106,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       if (!session.user.appToken) {
         return Response.redirect(new URL("/login", request.nextUrl));
+      }
+
+      if (
+        request.nextUrl.pathname.startsWith("/admin") &&
+        !["SUPERADMIN", "ADMIN"].includes(String(session.user.role ?? ""))
+      ) {
+        return Response.redirect(new URL("/dashboard", request.nextUrl));
       }
 
       const mustChangePassword = Boolean(session.user.mustChangePassword);

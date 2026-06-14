@@ -14,12 +14,20 @@ const modules = [
   { href: "/indicadores", label: "Indicadores" }
 ];
 
+const adminModules = [{ href: "/admin/users", label: "Usuarios e acessos" }];
+
+function isAdminRole(role?: string | null) {
+  return role === "SUPERADMIN" || role === "ADMIN";
+}
+
 export default async function ConfiguracoesPage() {
   const session = await auth();
 
   if (!session?.user) {
     redirect("/login");
   }
+
+  const visibleModules = isAdminRole(session.user.role) ? [...modules, ...adminModules] : modules;
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-6xl px-6 py-8 md:px-8">
@@ -58,7 +66,7 @@ export default async function ConfiguracoesPage() {
         <p className="text-sm text-secondary">Modulos</p>
         <h2 className="mt-2 text-2xl font-semibold tracking-normal">Atalhos internos</h2>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map((module) => (
+          {visibleModules.map((module) => (
             <Button key={module.href} asChild variant="secondary">
               <a href={module.href}>{module.label}</a>
             </Button>

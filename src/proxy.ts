@@ -12,6 +12,7 @@ export const config = {
     "/posso-gastar/:path*",
     "/investimentos/:path*",
     "/indicadores/:path*",
+    "/admin/:path*",
     "/configuracoes/:path*",
     "/trocar-senha/:path*"
   ]

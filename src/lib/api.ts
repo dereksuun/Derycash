@@ -23,6 +23,16 @@ export type AuthUser = {
   mustChangePassword: boolean;
 };
 
+export type ManagedUser = AuthUser;
+
+type ManagedUsersResponse = {
+  users: ManagedUser[];
+};
+
+type ManagedUserResponse = {
+  user: ManagedUser;
+};
+
 export type FinancialProfile = {
   id: string;
   userId: string;
@@ -410,6 +420,88 @@ export function getApiUserHeaders(user: ApiUser): Record<string, string> {
   return {
     Authorization: `Bearer ${user.appToken}`
   };
+}
+
+export async function getManagedUsers(user: ApiUser) {
+  const response = await fetch(`${getApiUrl()}/api/users`, {
+    headers: getApiUserHeaders(user),
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel carregar os usuarios.");
+  }
+
+  const data = (await response.json()) as ManagedUsersResponse;
+  return data.users;
+}
+
+export async function createManagedUser(
+  user: ApiUser,
+  input: {
+    name?: string;
+    email: string;
+    password?: string;
+    role: ManagedUser["role"];
+  }
+) {
+  const response = await fetch(`${getApiUrl()}/api/users`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...getApiUserHeaders(user)
+    },
+    body: JSON.stringify(input),
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel criar o usuario.");
+  }
+
+  return ((await response.json()) as ManagedUserResponse).user;
+}
+
+export async function updateManagedUser(
+  user: ApiUser,
+  userId: string,
+  input: {
+    name?: string | null;
+    email?: string;
+    password?: string;
+    role?: ManagedUser["role"];
+    disabled?: boolean;
+  }
+) {
+  const response = await fetch(`${getApiUrl()}/api/users/${userId}`, {
+    method: "PUT",
+    headers: {
+      "content-type": "application/json",
+      ...getApiUserHeaders(user)
+    },
+    body: JSON.stringify(input),
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel atualizar o usuario.");
+  }
+
+  return ((await response.json()) as ManagedUserResponse).user;
+}
+
+export async function disableManagedUser(user: ApiUser, userId: string) {
+  const response = await fetch(`${getApiUrl()}/api/users/${userId}`, {
+    method: "DELETE",
+    headers: getApiUserHeaders(user),
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel desativar o usuario.");
+  }
+
+  return ((await response.json()) as ManagedUserResponse).user;
 }
 
 export async function getFinancialProfile(user: ApiUser) {

@@ -8,6 +8,7 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
+  UsersRound,
   TrendingUp,
   type LucideIcon
 } from "lucide-react";
@@ -82,6 +83,17 @@ export const appNavItems: AppNavItem[] = [
   }
 ];
 
+export const adminNavItems: AppNavItem[] = [
+  {
+    href: "/admin/users",
+    label: "Admin",
+    description: "Usuarios, acessos e senha temporaria.",
+    icon: UsersRound
+  }
+];
+
+const allNavItems = [...appNavItems, ...adminNavItems];
+
 export function getActiveNavItem(pathname: string) {
-  return appNavItems.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ?? appNavItems[0];
+  return allNavItems.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ?? appNavItems[0];
 }
