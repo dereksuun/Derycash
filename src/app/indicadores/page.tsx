@@ -1,8 +1,16 @@
 import { redirect } from "next/navigation";
+import { Activity, ArrowRight, BarChart3, CalendarDays, DatabaseZap, ShieldCheck, TrendingUp } from "lucide-react";
 import { auth } from "@/auth";
+import { MetricCard } from "@/components/app/metric-card";
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import { StatusBadge } from "@/components/app/status-badge";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { HelpButton } from "@/components/help/help-button";
 import { Button } from "@/components/ui/button";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { getMarketIndicators } from "@/lib/api";
+import { surfaceClasses } from "@/lib/ui/tokens";
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -25,65 +33,111 @@ export default async function IndicadoresPage() {
     .sort((a, b) => b - a)[0];
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-6 py-8 md:px-8">
-      <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-        <div>
-          <p className="text-sm text-secondary">Indicadores</p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-normal">Radar financeiro</h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Dados macroeconomicos em cache para apoiar estudos e simulacoes sem depender de consultas excessivas.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="secondary">
-            <a href="/investimentos">Investimentos</a>
-          </Button>
+    <main className={surfaceClasses.page}>
+      <PageHeader
+        eyebrow="Radar financeiro"
+        title="Indicadores"
+        description="Dados macroeconomicos em cache para apoiar estudos e simulacoes sem depender de consultas excessivas."
+        helpAction={<HelpButton label="Como usar indicadores?" />}
+        action={
           <Button asChild>
-            <a href="/dashboard">Dashboard</a>
+            <a href="/investimentos">
+              Investimentos
+              <ArrowRight className="h-4 w-4" />
+            </a>
           </Button>
-        </div>
-      </header>
+        }
+      />
 
-      <section className="mt-8 rounded-lg border border-secondary/40 bg-secondary/10 p-5 text-secondary">
-        Indicadores sao dados educativos. Eles nao substituem estudo de produto, risco, prazo, liquidez e custos.
+      <section className="mt-8 grid gap-4 md:grid-cols-3">
+        <MetricCard
+          label="Indicadores ativos"
+          value={String(indicators.length)}
+          description="Series disponiveis no cache atual."
+          tone={indicators.length > 0 ? "healthy" : "attention"}
+          badge="Cache"
+        />
+        <MetricCard
+          label="Ultima atualizacao"
+          value={latestUpdate ? dateFormatter.format(new Date(latestUpdate)) : "Sem registro"}
+          description="Dados atualizados pelo backend."
+          tone="info"
+        />
+        <MetricCard
+          label="Uso recomendado"
+          value="Educativo"
+          description="Nao substitui estudo de produto, risco, prazo e liquidez."
+          tone="attention"
+        />
       </section>
+
+      <SectionCard
+        className="mt-8 border-secondary/40 bg-secondary/10"
+        title="Leitura com contexto"
+        description="Indicadores ajudam a estudar cenarios, mas nao dizem sozinhos onde investir."
+        action={<ShieldCheck aria-hidden="true" className="h-6 w-6 text-secondary" />}
+      >
+        <p className="text-sm leading-6 text-secondary">
+          Use Selic, IPCA, CDI e outros dados como pano de fundo para simulacoes. O Derycash evita transformar esses numeros em recomendacao direta.
+        </p>
+      </SectionCard>
 
       {indicators.length > 0 ? (
         <>
-          <section className="mt-8 grid gap-4 md:grid-cols-3">
+          <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {indicators.map((indicator) => (
-              <article key={indicator.code} className="rounded-lg border bg-card p-5">
-                <p className="text-sm text-muted-foreground">{indicator.name}</p>
-                <strong className="mt-3 block text-3xl font-semibold">
+              <article key={indicator.code} className="rounded-lg border bg-card/80 p-5 shadow-xl shadow-black/10">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md border border-primary/40 bg-primary/10 text-primary">
+                    <TrendingUp className="h-6 w-6" />
+                  </span>
+                  <StatusBadge tone="info">{indicator.code}</StatusBadge>
+                </div>
+                <p className="mt-5 text-sm text-muted-foreground">{indicator.name}</p>
+                <strong className="mt-3 block text-4xl font-semibold tracking-normal">
                   <AnimatedNumber value={Number(indicator.value)} kind="percent" />
                 </strong>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Referencia {dateFormatter.format(new Date(indicator.referenceAt))}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">{indicator.source}</p>
+                <div className="mt-5 grid gap-2 rounded-md border bg-background/45 p-3 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4 text-secondary" />
+                    Referencia {dateFormatter.format(new Date(indicator.referenceAt))}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <DatabaseZap className="h-4 w-4 text-primary" />
+                    {indicator.source}
+                  </span>
+                </div>
               </article>
             ))}
           </section>
 
-          <section className="mt-8 rounded-lg border bg-card p-5">
-            <p className="text-sm text-muted-foreground">Ultima atualizacao do cache</p>
-            <strong className="mt-3 block text-2xl font-semibold">
-              {latestUpdate ? dateFormatter.format(new Date(latestUpdate)) : "Sem registro"}
-            </strong>
-            <p className="mt-3 text-muted-foreground">
-              A atualizacao diaria fica a cargo da rota protegida de cron no backend.
+          <SectionCard
+            className="mt-8"
+            title="Cache de mercado"
+            description="A atualizacao diaria fica a cargo da rota protegida de cron no backend."
+            action={<StatusBadge tone="healthy">Operacional</StatusBadge>}
+          >
+            <p className="text-sm text-muted-foreground">
+              Ultima atualizacao registrada: {latestUpdate ? dateFormatter.format(new Date(latestUpdate)) : "sem registro"}.
             </p>
-          </section>
+          </SectionCard>
         </>
       ) : (
-        <section className="mt-8 rounded-lg border border-dashed bg-card p-6">
-          <p className="text-sm text-muted-foreground">Nenhum indicador em cache ainda.</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-normal">O radar ainda esta sem sinal.</h2>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Rode o cron `/api/cron/update-market-data` no backend com `Authorization: Bearer CRON_SECRET` para preencher
-            Selic, IPCA e CDI.
-          </p>
-        </section>
+        <EmptyState
+          className="mt-8"
+          icon={BarChart3}
+          eyebrow="Indicadores"
+          title="O radar ainda esta sem sinal"
+          description="Rode o cron protegido no backend para preencher Selic, IPCA, CDI e outros dados educativos."
+          action={
+            <Button asChild variant="secondary">
+              <a href="/dashboard">
+                Voltar ao resumo
+                <Activity className="h-4 w-4" />
+              </a>
+            </Button>
+          }
+        />
       )}
     </main>
   );

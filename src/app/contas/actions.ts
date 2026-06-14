@@ -6,7 +6,10 @@ import { auth } from "@/auth";
 import { getApiUrl, getApiUserHeaders, getApiUserId, type ApiUser } from "@/lib/api";
 
 function reaisToCents(value: FormDataEntryValue | null) {
-  const normalized = String(value ?? "0").replace(/\./g, "").replace(",", ".");
+  const normalized = String(value ?? "0")
+    .replace(/[^\d,.-]/g, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
   return Math.round(Number(normalized) * 100);
 }
 
