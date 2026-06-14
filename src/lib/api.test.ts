@@ -29,6 +29,9 @@ describe("api helpers", () => {
       "x-user-email": "user@example.com",
       "x-user-name": "User"
     });
+    expect(getApiUserHeaders({ appToken: "token" })).toEqual({
+      Authorization: "Bearer token"
+    });
   });
 
   it("throws when the user cannot be identified", () => {
@@ -43,7 +46,7 @@ describe("api helpers", () => {
     });
 
     await simulateCanIBuy(
-      { email: "user@example.com" },
+      { email: "user@example.com", appToken: "token" },
       {
         description: "Tenis",
         amountCents: 25000,
@@ -58,7 +61,7 @@ describe("api helpers", () => {
         method: "POST",
         headers: expect.objectContaining({
           "content-type": "application/json",
-          "x-user-id": "user@example.com"
+          Authorization: "Bearer token"
         }),
         body: JSON.stringify({
           description: "Tenis",

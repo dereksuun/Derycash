@@ -89,7 +89,7 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
     <main className="mx-auto min-h-screen w-full max-w-6xl px-6 py-8 md:px-8">
       <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
         <div>
-          <p className="text-sm text-secondary">Bufunfa plantada</p>
+          <p className="text-sm text-secondary">grana plantada</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-normal">Simulador de investimentos</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
             Estime cenarios de crescimento com aportes mensais, prazo e taxa anual. Use como estudo, nao como ordem.
@@ -597,7 +597,7 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
         ) : (
           <section className="rounded-lg border border-dashed bg-card p-6">
             <p className="text-sm text-muted-foreground">Nenhuma simulacao feita ainda.</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-normal">Plante a bufunfa no papel primeiro.</h2>
+            <h2 className="mt-2 text-2xl font-semibold tracking-normal">Plante a grana no papel primeiro.</h2>
             <p className="mt-3 max-w-2xl text-muted-foreground">
               Rode cenarios com taxas estimadas e compare prazo, liquidez, risco e custos antes de estudar produtos reais.
             </p>

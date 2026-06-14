@@ -66,7 +66,7 @@ export default async function MetasPage() {
           <p className="text-sm text-secondary">Cofrinhos</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-normal">Metas financeiras</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Dê destino para a bufunfa antes que ela desapareça em compras aleatórias.
+            Dê destino para a grana antes que ela desapareça em compras aleatórias.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -101,7 +101,7 @@ export default async function MetasPage() {
               description="Crie uma meta para acompanhar progresso, aportes e quanto falta guardar."
               eyebrow="Nenhum cofrinho criado ainda."
               icon={PiggyBank}
-              title="Bora dar um destino decente pra sua bufunfa?"
+              title="Bora dar um destino decente pra sua grana?"
             />
           ) : (
             goals.map((goal) => {

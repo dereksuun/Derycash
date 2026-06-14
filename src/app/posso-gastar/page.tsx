@@ -66,9 +66,9 @@ export default async function PossoGastarPage({ searchParams }: PageProps) {
       <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
         <div>
           <p className="text-sm text-secondary">Posso Gastar?</p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-normal">Simule antes da bufunfa sumir</h1>
+          <h1 className="mt-2 text-4xl font-semibold tracking-normal">Simule antes da grana sumir</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Informe uma compra e veja o impacto imediato na bufunfa livre real.
+            Informe uma compra e veja o impacto imediato na grana livre real.
           </p>
         </div>
         <Button asChild>
@@ -167,7 +167,7 @@ export default async function PossoGastarPage({ searchParams }: PageProps) {
             {simulation.ready ? (
               <div className="grid gap-4 md:grid-cols-2">
                 <article className="rounded-lg border bg-card p-5">
-                  <p className="text-sm text-muted-foreground">Bufunfa livre atual</p>
+                  <p className="text-sm text-muted-foreground">grana livre atual</p>
                   <strong className="mt-3 block text-2xl font-semibold">
                     {formatCurrency(simulation.currentFreeMoneyCents ?? 0)}
                   </strong>
@@ -252,7 +252,7 @@ export default async function PossoGastarPage({ searchParams }: PageProps) {
             <p className="text-sm text-muted-foreground">Nenhuma compra simulada ainda.</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-normal">Pergunte antes de gastar.</h2>
             <p className="mt-3 max-w-2xl text-muted-foreground">
-              O simulador compara a compra com sua bufunfa livre, contas, fatura, meta e margem.
+              O simulador compara a compra com sua grana livre, contas, fatura, meta e margem.
             </p>
           </section>
         )}

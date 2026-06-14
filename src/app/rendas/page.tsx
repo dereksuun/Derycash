@@ -47,10 +47,10 @@ export default async function RendasPage() {
     <main className="mx-auto min-h-screen w-full max-w-7xl px-6 py-8 md:px-8">
       <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
         <div>
-          <p className="text-sm text-secondary">Entradas de bufunfa</p>
+          <p className="text-sm text-secondary">Entradas de grana</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-normal">Rendas</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Registre freelas, Pix recebidos, reembolsos e qualquer entrada extra que muda a bufunfa livre do mes.
+            Registre freelas, Pix recebidos, reembolsos e qualquer entrada extra que muda a grana livre do mes.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -85,7 +85,7 @@ export default async function RendasPage() {
               description="Quando entrar freela, reembolso ou Pix perdido no tempo, cadastre aqui para o dashboard recalcular."
               eyebrow="Nenhuma renda extra registrada."
               icon={HandCoins}
-              title="A bufunfa extra ainda nao apareceu."
+              title="A grana extra ainda nao apareceu."
             />
           ) : (
             incomes.map((income) => (

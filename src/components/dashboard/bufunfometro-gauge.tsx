@@ -20,7 +20,7 @@ const riskCopy: Record<BufunfometroGaugeProps["risk"], { label: string; tone: st
   SAFE: {
     label: "Respirando bem",
     tone: "text-primary",
-    message: "A bufunfa ainda tem margem para escolhas conscientes."
+    message: "A grana ainda tem margem para escolhas conscientes."
   },
   ATTENTION: {
     label: "Olho vivo",
@@ -85,14 +85,14 @@ export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }:
               cy="96"
               fill="none"
               r="72"
-              stroke="url(#bufunfa-gauge)"
+              stroke="url(#grana-gauge)"
               strokeDasharray={circumference}
               strokeDashoffset={circumference}
               strokeLinecap="round"
               strokeWidth="18"
             />
             <defs>
-              <linearGradient id="bufunfa-gauge" x1="24" x2="168" y1="96" y2="96">
+              <linearGradient id="grana-gauge" x1="24" x2="168" y1="96" y2="96">
                 <stop stopColor="hsl(var(--primary))" />
                 <stop offset="0.55" stopColor="hsl(var(--secondary))" />
                 <stop offset="1" stopColor="hsl(var(--accent))" />

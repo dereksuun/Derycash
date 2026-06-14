@@ -44,7 +44,7 @@ export default async function GastosPage() {
           <p className="text-sm text-secondary">Gastos avulsos</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-normal">Registro rapido</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Anote Pix, debito, dinheiro e pequenas compras do dia a dia para a bufunfa livre nao virar ficcao.
+            Anote Pix, debito, dinheiro e pequenas compras do dia a dia para a grana livre nao virar ficcao.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -79,7 +79,7 @@ export default async function GastosPage() {
               description="Registre os pequenos gastos para o dashboard mostrar a sobra real do mes."
               eyebrow="Nenhum gasto avulso registrado."
               icon={BadgeDollarSign}
-              title="A bufunfa ainda parece intacta."
+              title="A grana ainda parece intacta."
             />
           ) : (
             transactions.map((transaction) => (

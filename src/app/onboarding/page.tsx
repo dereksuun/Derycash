@@ -43,7 +43,7 @@ export default async function OnboardingPage() {
     <main className="mx-auto min-h-screen w-full max-w-6xl px-8 py-8">
       <header className="max-w-3xl">
         <p className="text-sm font-medium text-secondary">Onboarding financeiro</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-normal">Configure a realidade da sua bufunfa.</h1>
+        <h1 className="mt-3 text-4xl font-semibold tracking-normal">Configure a realidade da sua grana.</h1>
         <p className="mt-4 text-muted-foreground">
           Comecamos com os padroes do plano: salario no dia 5, adiantamento no dia 20 e divisao 60/40.
         </p>

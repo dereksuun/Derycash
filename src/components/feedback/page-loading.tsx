@@ -6,7 +6,7 @@ type PageLoadingProps = {
 
 const navSkeletonItems = ["Painel", "Rendas", "Contas", "Cartoes", "Gastos", "Metas", "Simular"];
 
-export function PageLoading({ title, subtitle = "Calculando a saude da sua bufunfa...", cards = 4 }: PageLoadingProps) {
+export function PageLoading({ title, subtitle = "Calculando a saude da sua grana...", cards = 4 }: PageLoadingProps) {
   return (
     <main aria-busy="true" className="mx-auto min-h-screen w-full max-w-7xl px-5 py-6 md:px-8 md:py-8">
       <header className="flex flex-col gap-5">

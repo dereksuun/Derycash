@@ -5,8 +5,22 @@ export function getApiUrl() {
 }
 
 export type ApiUser = {
+  id?: string | null;
   email?: string | null;
   name?: string | null;
+  appToken?: string | null;
+  role?: string | null;
+  mustChangePassword?: boolean | null;
+};
+
+export type AuthUser = {
+  id: string;
+  email: string | null;
+  name: string | null;
+  image: string | null;
+  role: "SUPERADMIN" | "ADMIN" | "USER";
+  disabledAt: string | null;
+  mustChangePassword: boolean;
 };
 
 export type FinancialProfile = {
@@ -384,7 +398,13 @@ export function getApiUserId(user: ApiUser) {
   return user.email ?? user.name ?? null;
 }
 
-export function getApiUserHeaders(user: ApiUser) {
+export function getApiUserHeaders(user: ApiUser): Record<string, string> {
+  if (user.appToken) {
+    return {
+      Authorization: `Bearer ${user.appToken}`
+    };
+  }
+
   const userId = getApiUserId(user);
 
   if (!userId) {

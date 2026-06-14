@@ -3,7 +3,7 @@ import { ArrowRight, BadgeCheck, Gauge, Landmark, ShieldCheck, WalletCards } fro
 import { Button } from "@/components/ui/button";
 
 const previewCards = [
-  { label: "Bufunfa livre", value: "R$ 420", detail: "ate o proximo pagamento", icon: Gauge },
+  { label: "grana livre", value: "R$ 420", detail: "ate o proximo pagamento", icon: Gauge },
   { label: "Fatura atual", value: "38%", detail: "do limite ja comprometido", icon: WalletCards },
   { label: "Meta protegida", value: "R$ 600", detail: "guardados este mes", icon: Landmark }
 ];
@@ -22,7 +22,7 @@ const featureCards = [
   {
     icon: Gauge,
     title: "Resumo que fala claro",
-    text: "O painel mostra a bufunfa livre real sem depender de planilha."
+    text: "O painel mostra a grana livre real sem depender de planilha."
   }
 ];
 
@@ -65,7 +65,7 @@ export default function HomePage() {
               Derycash mostra quanto dinheiro voce realmente pode usar.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg md:leading-8">
-              Organize renda, contas, cartao, metas e investimentos para descobrir se a bufunfa ainda respira antes
+              Organize renda, contas, cartao, metas e investimentos para descobrir se a grana ainda respira antes
               de assumir mais um compromisso.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">

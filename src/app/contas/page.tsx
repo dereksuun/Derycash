@@ -44,7 +44,7 @@ export default async function ContasPage() {
           <p className="text-sm text-secondary">Boletos inevitaveis</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-normal">Contas fixas</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Cadastre aluguel, internet, academia e qualquer compromisso que precisa entrar na conta antes da bufunfa
+            Cadastre aluguel, internet, academia e qualquer compromisso que precisa entrar na conta antes da grana
             parecer livre demais.
           </p>
         </div>
@@ -63,7 +63,7 @@ export default async function ContasPage() {
           <strong className="mt-3 block text-2xl font-semibold">{pendingExpenses.length}</strong>
         </article>
         <article className="rounded-lg border bg-card p-5">
-          <p className="text-sm text-muted-foreground">Bufunfa comprometida</p>
+          <p className="text-sm text-muted-foreground">grana comprometida</p>
           <strong className="mt-3 block text-2xl font-semibold">{formatCurrency(pendingTotalCents)}</strong>
         </article>
       </section>

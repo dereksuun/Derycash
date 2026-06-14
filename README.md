@@ -1,6 +1,6 @@
 # Derycash Frontend
 
-Interface web do Derycash, uma aplicacao de controle financeiro pessoal focada em mostrar a bufunfa livre real.
+Interface web do Derycash, uma aplicacao de controle financeiro pessoal focada em mostrar a grana livre real.
 
 ## Stack
 
@@ -38,7 +38,7 @@ Interface web do Derycash, uma aplicacao de controle financeiro pessoal focada e
 1. Usuario entra por `/login`.
 2. Configura renda, dias de pagamento, meta e margem em `/onboarding`.
 3. Cadastra contas, cartoes, compras, gastos e metas.
-4. O dashboard calcula a bufunfa livre real considerando renda, contas, fatura, gastos, meta e margem.
+4. O dashboard calcula a grana livre real considerando renda, contas, fatura, gastos, meta e margem.
 5. O simulador "Posso Gastar?" mostra impacto e risco antes de uma compra.
 
 ## Ambiente

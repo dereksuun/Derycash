@@ -60,13 +60,13 @@ export default async function DashboardPage() {
   const categoryTotals = buildCategoryTotals(transactions);
   const cards = summary
     ? [
-        { label: "Bufunfa livre real", value: formatCurrency(summary.realFreeMoneyCents) },
+        { label: "grana livre real", value: formatCurrency(summary.realFreeMoneyCents) },
         { label: "Renda prevista", value: formatCurrency(summary.expectedIncomeCents) },
         { label: "Contas pendentes", value: `${summary.pendingExpensesCount} boletos` },
         { label: "Fatura atual", value: formatCurrency(summary.currentInvoiceCents) }
       ]
     : [
-        { label: "Bufunfa livre real", value: "Aguardando onboarding" },
+        { label: "grana livre real", value: "Aguardando onboarding" },
         { label: "Renda prevista", value: "Configure seu perfil" },
         { label: "Contas pendentes", value: "Sem dados ainda" },
         { label: "Fatura atual", value: "Sem dados ainda" }
@@ -189,7 +189,7 @@ export default async function DashboardPage() {
               <div>
                 <div className="mb-4 flex items-end justify-between gap-4">
                   <div>
-                    <p className="text-sm text-secondary">Raio-X da bufunfa</p>
+                    <p className="text-sm text-secondary">Raio-X da grana</p>
                     <h2 className="mt-2 text-2xl font-semibold tracking-normal">Gastos por categoria</h2>
                   </div>
                   <Button asChild variant="secondary">
