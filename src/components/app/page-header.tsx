@@ -1,17 +1,14 @@
 import type { ReactNode } from "react";
-import { HelpCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 type PageHeaderProps = {
   eyebrow?: string;
   title: string;
   description?: string;
   action?: ReactNode;
-  helpLabel?: string;
-  onHelp?: () => void;
+  helpAction?: ReactNode;
 };
 
-export function PageHeader({ eyebrow, title, description, action, helpLabel, onHelp }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, description, action, helpAction }: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div className="max-w-3xl">
@@ -20,14 +17,9 @@ export function PageHeader({ eyebrow, title, description, action, helpLabel, onH
         {description ? <p className="mt-3 text-sm leading-6 text-muted-foreground md:text-base">{description}</p> : null}
       </div>
 
-      {(helpLabel || action) && (
+      {(helpAction || action) && (
         <div className="flex shrink-0 flex-wrap gap-2">
-          {helpLabel ? (
-            <Button type="button" variant="secondary" onClick={onHelp}>
-              <HelpCircle className="h-4 w-4" />
-              {helpLabel}
-            </Button>
-          ) : null}
+          {helpAction}
           {action}
         </div>
       )}

@@ -4,8 +4,6 @@ type PageLoadingProps = {
   cards?: number;
 };
 
-const navSkeletonItems = ["Painel", "Rendas", "Contas", "Cartoes", "Gastos", "Metas", "Simular"];
-
 export function PageLoading({ title, subtitle = "Calculando a saude da sua grana...", cards = 4 }: PageLoadingProps) {
   return (
     <main aria-busy="true" className="mx-auto min-h-screen w-full max-w-7xl px-5 py-6 md:px-8 md:py-8">
@@ -17,14 +15,6 @@ export function PageLoading({ title, subtitle = "Calculando a saude da sua grana
           </div>
           <div className="h-10 w-36 animate-pulse rounded-md bg-primary/30" />
         </div>
-
-        <nav className="overflow-hidden rounded-lg border bg-card/80 p-2" aria-label="Carregando navegacao">
-          <div className="flex min-w-max items-center gap-1">
-            {navSkeletonItems.map((item) => (
-              <div key={item} className="h-10 w-28 animate-pulse rounded-md bg-muted" />
-            ))}
-          </div>
-        </nav>
       </header>
 
       <section className="mt-8 rounded-lg border bg-card p-6 shadow-2xl shadow-black/25">
