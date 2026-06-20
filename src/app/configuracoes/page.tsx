@@ -150,14 +150,10 @@ function PreferenceRow({
   );
 }
 
-function TogglePill({ checked }: { checked: boolean }) {
+function PreferenceState({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      aria-checked={checked}
-      className={cn("inline-flex h-8 w-14 items-center rounded-full border p-1", checked ? "border-primary bg-primary" : "border-border bg-background")}
-      role="switch"
-    >
-      <span className={cn("h-5 w-5 rounded-full bg-primary-foreground transition-transform", checked && "translate-x-6")} />
+    <span className="inline-flex min-h-10 min-w-28 items-center justify-center rounded-md border border-secondary/35 bg-secondary/10 px-4 text-sm font-medium text-secondary">
+      {children}
     </span>
   );
 }
@@ -291,31 +287,21 @@ export default async function ConfiguracoesPage() {
             label="Tema da aplicacao"
             description="Escolha entre claro, escuro ou automatico."
             tone="accent"
-            control={
-              <Button className="min-w-36 justify-between" type="button" variant="secondary">
-                Escuro
-                <ChevronRight className="h-4 w-4 rotate-90" />
-              </Button>
-            }
+            control={<PreferenceState>Escuro</PreferenceState>}
           />
           <PreferenceRow
             icon={Sparkles}
             label="Animacoes"
             description="Ativar ou desativar animacoes na interface."
             tone="accent"
-            control={<TogglePill checked />}
+            control={<PreferenceState>Ativadas</PreferenceState>}
           />
           <PreferenceRow
             icon={SlidersHorizontal}
             label="Modo de visualizacao"
             description="Escolha entre visao simples ou detalhada."
             tone="accent"
-            control={
-              <Button className="min-w-36 justify-between" type="button" variant="secondary">
-                Detalhado
-                <ChevronRight className="h-4 w-4 rotate-90" />
-              </Button>
-            }
+            control={<PreferenceState>Detalhado</PreferenceState>}
           />
         </SectionCard>
 

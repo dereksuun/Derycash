@@ -242,12 +242,9 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button asChild variant="ghost">
-              <a href="/login">Entrar</a>
-            </Button>
-            <Button asChild className="hidden sm:inline-flex">
+            <Button asChild>
               <a href="/login">
-                Abrir minha conta
+                Entrar
                 <ArrowRight className="h-4 w-4" />
               </a>
             </Button>
@@ -270,12 +267,6 @@ export default function HomePage() {
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Button asChild className="h-14 px-6 text-base">
-                <a href="/dashboard">
-                  Abrir dashboard
-                  <ArrowRight className="h-5 w-5" />
-                </a>
-              </Button>
               <Button asChild className="h-14 px-6 text-base" variant="secondary">
                 <a href="#como-funciona">
                   <PlayCircle className="h-5 w-5" />

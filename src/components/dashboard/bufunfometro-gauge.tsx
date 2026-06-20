@@ -41,6 +41,20 @@ const riskCopy: Record<BufunfometroGaugeProps["risk"], { label: string; tone: st
   }
 };
 
+function getValueSizeClass(value: string) {
+  const compactLength = value.replace(/\s/g, "").length;
+
+  if (compactLength > 13) {
+    return "text-lg";
+  }
+
+  if (compactLength > 10) {
+    return "text-xl";
+  }
+
+  return "text-2xl";
+}
+
 export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }: BufunfometroGaugeProps) {
   const valueRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef<SVGCircleElement>(null);
@@ -82,7 +96,7 @@ export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }:
 
       <div className="relative z-10 grid gap-8 xl:grid-cols-[16rem_minmax(0,1fr)_18rem] xl:items-center">
         <div className="relative mx-auto h-56 w-56 shrink-0">
-          <svg className="-rotate-90" height="192" viewBox="0 0 192 192" width="192" aria-hidden="true">
+          <svg className="h-full w-full -rotate-90" viewBox="0 0 192 192" aria-hidden="true">
             <circle cx="96" cy="96" fill="none" r="72" stroke="hsl(var(--muted))" strokeWidth="18" />
             <circle
               ref={progressRef}
@@ -104,13 +118,15 @@ export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }:
               </linearGradient>
             </defs>
           </svg>
-          <div className="absolute inset-0 grid place-items-center text-center">
-            <div>
-              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">R$</span>
-              <span ref={valueRef} className="block text-3xl font-semibold tracking-normal">
+          <div className="absolute inset-0 grid place-items-center px-8 text-center">
+            <div className="min-w-0 max-w-36">
+              <span
+                ref={valueRef}
+                className={cn("block whitespace-nowrap font-semibold leading-none tracking-normal tabular-nums", getValueSizeClass(displayValue))}
+              >
                 {displayValue}
               </span>
-              <span className="mt-1 block text-sm text-muted-foreground">grana livre agora</span>
+              <span className="mx-auto mt-2 block max-w-28 text-xs leading-4 text-muted-foreground">grana livre agora</span>
             </div>
           </div>
         </div>
