@@ -404,6 +404,72 @@ type MarketIndicatorsResponse = {
   indicators: MarketIndicator[];
 };
 
+export type FinancialReport = {
+  generatedAt: string;
+  period: {
+    type: "month" | "year";
+    label: string;
+    year: number;
+    month: number | null;
+    start: string;
+    end: string;
+  };
+  summary: {
+    grossIncomeCents: number;
+    generalExpenseCents: number;
+    netBalanceCents: number;
+    investedCents: number;
+    savingsRatePercent: number;
+    averageGoalProgressPercent: number;
+  };
+  incomeCategories: Array<{ category: string; amountCents: number }>;
+  expenseCategories: Array<{ category: string; amountCents: number }>;
+  monthlyFlow: Array<{
+    key: string;
+    label: string;
+    incomeCents: number;
+    expenseCents: number;
+    netCents: number;
+  }>;
+  topIncomes: Array<{
+    description: string;
+    category: string;
+    date: string;
+    amountCents: number;
+  }>;
+  topExpenses: Array<{
+    description: string;
+    category: string;
+    date: string;
+    amountCents: number;
+  }>;
+  goals: Array<{
+    id: string;
+    name: string;
+    currentCents: number;
+    targetAmountCents: number;
+    progressPercent: number;
+    deadline: string | null;
+  }>;
+  debts: Array<{
+    name: string;
+    type: string;
+    amountCents: number;
+    paidCents: number;
+    balanceCents: number;
+  }>;
+};
+
+type FinancialReportResponse = {
+  report: FinancialReport;
+};
+
+export type FinancialReportPeriodInput = {
+  period?: "month" | "year";
+  year?: number;
+  month?: number;
+};
+
 export function getApiUserId(user: ApiUser) {
   if (!user.appToken) {
     return null;
@@ -877,4 +943,38 @@ export async function getMarketIndicators(user: ApiUser) {
 
   const data = (await response.json()) as MarketIndicatorsResponse;
   return data.indicators;
+}
+
+function reportSearchParams(input: FinancialReportPeriodInput = {}) {
+  const params = new URLSearchParams();
+
+  params.set("period", input.period ?? "year");
+
+  if (input.year) {
+    params.set("year", String(input.year));
+  }
+
+  if (input.month) {
+    params.set("month", String(input.month));
+  }
+
+  return params.toString();
+}
+
+export async function getFinancialReport(user: ApiUser, input: FinancialReportPeriodInput = {}) {
+  const response = await fetch(`${getApiUrl()}/api/reports/financial?${reportSearchParams(input)}`, {
+    headers: getApiUserHeaders(user),
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel carregar o relatorio financeiro.");
+  }
+
+  const data = (await response.json()) as FinancialReportResponse;
+  return data.report;
+}
+
+export function getReportExportPath(input: FinancialReportPeriodInput = {}) {
+  return `/relatorios/exportar?${reportSearchParams(input)}`;
 }

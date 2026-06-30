@@ -15,6 +15,9 @@ import {
   type LucideIcon
 } from "lucide-react";
 import { auth } from "@/auth";
+import { FlowPanel } from "@/components/app/flow-panel";
+import { MetricCard } from "@/components/app/metric-card";
+import { MetricGrid } from "@/components/app/metric-grid";
 import { SectionCard } from "@/components/app/section-card";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
@@ -117,7 +120,7 @@ function DashboardInsightStrip({ insight, summary }: { insight: DashboardInsight
 
   return (
     <section className="rounded-lg border bg-card/75 p-5">
-      <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto] lg:items-center">
+      <div className="grid gap-5 2xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto] 2xl:items-center">
         <div className="flex items-start gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
             <CalendarDays className="h-5 w-5" />
@@ -292,6 +295,51 @@ export default async function DashboardPage() {
       badge: riskLabels[summary.creditCardRisk]
     }
   ];
+  const freeMoneyRatio = summary.expectedIncomeCents > 0 ? summary.realFreeMoneyCents / summary.expectedIncomeCents : 0;
+  const riskPenalty = summary.creditCardRisk === "SAFE" ? 0 : summary.creditCardRisk === "ATTENTION" ? 8 : summary.creditCardRisk === "DANGEROUS" ? 18 : 28;
+  const derycashScore = Math.max(0, Math.min(100, Math.round(55 + freeMoneyRatio * 55 - riskPenalty)));
+  const projectedFreeCashCents =
+    summary.expectedIncomeCents - summary.pendingExpensesCents - summary.currentInvoiceCents - summary.monthlyTransactionsCents;
+  const flowMax = Math.max(
+    summary.expectedIncomeCents,
+    summary.pendingExpensesCents,
+    summary.currentInvoiceCents,
+    summary.monthlyTransactionsCents,
+    summary.protectedGoalCents,
+    1
+  );
+  const flowItems = [
+    {
+      label: "Entradas previstas",
+      value: formatCurrency(summary.expectedIncomeCents),
+      percent: (summary.expectedIncomeCents / flowMax) * 100,
+      tone: "primary" as const
+    },
+    {
+      label: "Contas pendentes",
+      value: formatCurrency(summary.pendingExpensesCents),
+      percent: (summary.pendingExpensesCents / flowMax) * 100,
+      tone: "danger" as const
+    },
+    {
+      label: "Fatura atual",
+      value: formatCurrency(summary.currentInvoiceCents),
+      percent: (summary.currentInvoiceCents / flowMax) * 100,
+      tone: "warning" as const
+    },
+    {
+      label: "Gastos avulsos",
+      value: formatCurrency(summary.monthlyTransactionsCents),
+      percent: (summary.monthlyTransactionsCents / flowMax) * 100,
+      tone: "secondary" as const
+    },
+    {
+      label: "Valor reservado",
+      value: formatCurrency(summary.protectedGoalCents),
+      percent: (summary.protectedGoalCents / flowMax) * 100,
+      tone: "accent" as const
+    }
+  ];
 
   return (
     <main className={surfaceClasses.page}>
@@ -317,20 +365,36 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <div className="mt-8">
-        <BufunfometroGauge
-          expectedIncomeCents={summary.expectedIncomeCents}
-          freeMoneyCents={summary.realFreeMoneyCents}
-          risk={summary.creditCardRisk}
+      <MetricGrid columns={3} className="mt-8">
+        <MetricCard
+          label="Score Derycash"
+          value={derycashScore}
+          description={derycashScore >= 80 ? "Mes com boa margem de decisao." : derycashScore >= 55 ? "Mes exige acompanhamento." : "Mes apertado para novas escolhas."}
+          tone={derycashScore >= 80 ? "healthy" : derycashScore >= 55 ? "attention" : "danger"}
+          badge={riskLabels[summary.creditCardRisk]}
+          emphasis="strong"
         />
-      </div>
+        <MetricCard
+          label="Previsao do mes"
+          value={formatCurrency(projectedFreeCashCents)}
+          description="Saldo antes de separar reserva e metas."
+          tone={projectedFreeCashCents >= 0 ? "info" : "danger"}
+        />
+        <MetricCard
+          label="Caixa livre"
+          value={formatCurrency(summary.realFreeMoneyCents)}
+          description="Depois de contas, fatura, gastos e valor reservado."
+          tone={summary.realFreeMoneyCents >= 0 ? "healthy" : "danger"}
+        />
+      </MetricGrid>
 
-      <div className="mt-5">
+      <section className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(24rem,0.75fr)]">
+        <FlowPanel eyebrow="Analise do periodo" title="Fluxo do mes" items={flowItems} />
         <DashboardInsightStrip insight={insight} summary={summary} />
-      </div>
+      </section>
 
-      <section className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {metricCards.slice(0, 5).map((card) => (
+      <section className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {metricCards.slice(1, 5).map((card) => (
           <DashboardMetricCard key={card.label} {...card} />
         ))}
       </section>
@@ -340,6 +404,14 @@ export default async function DashboardPage() {
           <DashboardMetricCard key={card.label} {...card} />
         ))}
       </section>
+
+      <div className="mt-6">
+        <BufunfometroGauge
+          expectedIncomeCents={summary.expectedIncomeCents}
+          freeMoneyCents={summary.realFreeMoneyCents}
+          risk={summary.creditCardRisk}
+        />
+      </div>
 
       <div className="mt-6" id="calculo-grana-livre">
         <CalculationBreakdownCard

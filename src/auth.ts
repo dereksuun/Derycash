@@ -96,6 +96,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         "/posso-gastar",
         "/investimentos",
         "/indicadores",
+        "/relatorios",
         "/admin",
         "/configuracoes",
         "/trocar-senha"

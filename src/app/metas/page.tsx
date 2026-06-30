@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { ArrowRight, CalendarDays, CircleDollarSign, Goal, PiggyBank, Plus, Target, Trash2, TrendingUp, WalletCards } from "lucide-react";
 import { auth } from "@/auth";
+import { ActionPanel } from "@/components/app/action-panel";
 import { MetricCard } from "@/components/app/metric-card";
+import { MetricGrid } from "@/components/app/metric-grid";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -51,6 +53,18 @@ function monthlyContributionSuggestion(goal: Awaited<ReturnType<typeof getGoals>
   return Math.ceil(missingCents / months);
 }
 
+function contributionSuggestions(goal: Awaited<ReturnType<typeof getGoals>>[number]) {
+  const monthlyCents = monthlyContributionSuggestion(goal);
+
+  if (!monthlyCents) return null;
+
+  return {
+    weeklyCents: Math.ceil(monthlyCents / 4.345),
+    monthlyCents,
+    yearlyCents: monthlyCents * 12
+  };
+}
+
 export default async function MetasPage() {
   const session = await auth();
 
@@ -62,6 +76,7 @@ export default async function MetasPage() {
   const totalTargetCents = goals.reduce((total, goal) => total + goal.targetAmountCents, 0);
   const totalCurrentCents = goals.reduce((total, goal) => total + goal.currentCents, 0);
   const overallProgress = progressPercent(totalCurrentCents, totalTargetCents || 1);
+  const completedGoals = goals.filter((goal) => progressPercent(goal.currentCents, goal.targetAmountCents) >= 100).length;
 
   return (
     <main className={surfaceClasses.page}>
@@ -80,11 +95,11 @@ export default async function MetasPage() {
         }
       />
 
-      <section className="mt-8 grid gap-4 md:grid-cols-3">
-        <MetricCard label="Cofrinhos criados" value={String(goals.length)} description="Objetivos ativos no Derycash." tone="info" />
-        <MetricCard label="Ja guardado" value={formatCurrency(totalCurrentCents)} description={`${overallProgress}% do objetivo total.`} tone="healthy" />
-        <MetricCard label="Objetivo total" value={formatCurrency(totalTargetCents)} description="Soma das metas cadastradas." tone="attention" />
-      </section>
+      <MetricGrid columns={3} className="mt-8">
+        <MetricCard label="Total reservado" value={formatCurrency(totalCurrentCents)} description={`${overallProgress}% do objetivo total.`} tone="info" emphasis="strong" />
+        <MetricCard label="Metas ativas" value={String(goals.length - completedGoals)} description="Objetivos ainda em andamento." tone="attention" />
+        <MetricCard label="Cumpridas" value={String(completedGoals)} description="Metas que chegaram a 100%." tone="healthy" />
+      </MetricGrid>
 
       <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_30rem]">
         <div className="grid gap-4">
@@ -107,7 +122,7 @@ export default async function MetasPage() {
             goals.map((goal) => {
               const percent = progressPercent(goal.currentCents, goal.targetAmountCents);
               const missingCents = Math.max(0, goal.targetAmountCents - goal.currentCents);
-              const suggestedMonthlyCents = monthlyContributionSuggestion(goal);
+              const suggestions = contributionSuggestions(goal);
 
               return (
                 <article key={goal.id} className="rounded-lg border bg-card/80 p-5 shadow-xl shadow-black/10">
@@ -119,26 +134,43 @@ export default async function MetasPage() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="text-xl font-semibold tracking-normal">{goal.name}</h2>
-                          <StatusBadge tone={percent >= 100 ? "healthy" : "info"}>{percent}%</StatusBadge>
-                          {goal.deadline ? (
-                            <StatusBadge>{dateFormatter.format(new Date(goal.deadline))}</StatusBadge>
-                          ) : null}
+                          <StatusBadge tone={percent >= 100 ? "healthy" : "info"}>{percent}% concluido</StatusBadge>
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">
-                          {formatCurrency(goal.currentCents)} guardados. Faltam {formatCurrency(missingCents)}.
+                          {formatCurrency(goal.currentCents)} de {formatCurrency(goal.targetAmountCents)}. Faltam {formatCurrency(missingCents)}.
                         </p>
-                        {suggestedMonthlyCents ? (
-                          <p className="mt-2 flex items-center gap-2 text-sm text-secondary">
-                            <TrendingUp className="h-4 w-4" />
-                            Sugestao ate o prazo: {formatCurrency(suggestedMonthlyCents)} por mes.
-                          </p>
-                        ) : null}
                       </div>
                     </div>
-                    <strong className="text-2xl font-semibold">{formatCurrency(goal.targetAmountCents)}</strong>
+                    <div className="text-left md:text-right">
+                      {goal.deadline ? <p className="text-sm text-muted-foreground">Prazo {dateFormatter.format(new Date(goal.deadline))}</p> : null}
+                      <strong className="mt-1 block text-2xl font-semibold">{formatCurrency(goal.targetAmountCents)}</strong>
+                    </div>
                   </div>
 
                   <AnimatedProgressBar value={percent} className="mt-5" />
+
+                  {suggestions ? (
+                    <div className="mt-5 rounded-md border bg-background/45 p-4">
+                      <p className="flex items-center gap-2 text-sm font-semibold text-secondary">
+                        <TrendingUp className="h-4 w-4" />
+                        Aportes recomendados para atingir a meta
+                      </p>
+                      <div className="mt-4 grid gap-3 md:grid-cols-3">
+                        <div>
+                          <p className="text-xs uppercase text-muted-foreground">Por semana</p>
+                          <strong className="mt-1 block text-lg text-secondary">{formatCurrency(suggestions.weeklyCents)}</strong>
+                        </div>
+                        <div>
+                          <p className="text-xs uppercase text-muted-foreground">Por mes</p>
+                          <strong className="mt-1 block text-lg text-secondary">{formatCurrency(suggestions.monthlyCents)}</strong>
+                        </div>
+                        <div>
+                          <p className="text-xs uppercase text-muted-foreground">Por ano</p>
+                          <strong className="mt-1 block text-lg text-secondary">{formatCurrency(suggestions.yearlyCents)}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
 
                   <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                     <form action={addGoalContribution} className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -189,16 +221,17 @@ export default async function MetasPage() {
           )}
         </div>
 
-        <form action={createGoal} className={cn(surfaceClasses.subtleCard, "grid h-fit gap-5 p-6")} id="nova-meta">
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-accent/40 bg-accent/10 text-accent">
-              <Goal className="h-6 w-6" />
-            </span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-normal">Criar cofrinho</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Defina um objetivo e acompanhe o caminho ate la.</p>
+        <ActionPanel
+          id="nova-meta"
+          eyebrow="Nova meta"
+          title="Criar cofrinho"
+          description="Defina um objetivo e acompanhe o caminho ate la."
+        >
+          <form action={createGoal} className="grid gap-5">
+            <div className="flex items-center gap-3 rounded-md border bg-background/45 p-3 text-sm text-muted-foreground">
+              <Goal className="h-5 w-5 shrink-0 text-accent" />
+              O valor reservado sai da grana livre para dar destino ao dinheiro antes do impulso.
             </div>
-          </div>
 
           <label className="grid gap-2 text-sm">
             <span className="font-medium text-foreground">Nome</span>
@@ -236,7 +269,8 @@ export default async function MetasPage() {
             <CircleDollarSign className="h-4 w-4 text-primary" />
             Metas ajudam a separar dinheiro antes do gasto.
           </p>
-        </form>
+          </form>
+        </ActionPanel>
       </section>
     </main>
   );

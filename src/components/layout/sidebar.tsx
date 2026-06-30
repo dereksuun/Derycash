@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { appNavItems } from "./navigation";
+import { appNavSections } from "./navigation";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -24,24 +24,31 @@ export function Sidebar() {
           </span>
         </Link>
 
-        <nav className="mt-8 grid gap-1" aria-label="Navegacao principal">
-          {appNavItems.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        <nav className="mt-7 grid gap-5" aria-label="Navegacao principal">
+          {appNavSections.map((section) => (
+            <div key={section.label} className="grid gap-1">
+              <p className="px-3 text-[0.68rem] font-semibold uppercase tracking-normal text-muted-foreground/70">
+                {section.label}
+              </p>
+              {section.items.map((item) => {
+                const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                  isActive && "bg-primary/10 text-primary"
-                )}
-              >
-                <item.icon className="h-4 w-4" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                      isActive && "bg-primary/10 text-primary"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="mt-auto grid gap-4">

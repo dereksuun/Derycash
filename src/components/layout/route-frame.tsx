@@ -16,6 +16,7 @@ const internalPrefixes = [
   "/posso-gastar",
   "/investimentos",
   "/indicadores",
+  "/relatorios",
   "/admin",
   "/configuracoes",
   "/trocar-senha"
