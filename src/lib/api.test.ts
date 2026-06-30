@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   analyzeInvestment,
+  getInvestmentMarketSnapshot,
   getApiUserHeaders,
   getApiUserId,
   previewInvestmentImport,
@@ -107,5 +108,43 @@ describe("api helpers", () => {
     await expect(
       analyzeInvestment({ email: "user@example.com", appToken: "token" }, { ticker: "PETR4" })
     ).rejects.toThrow("Nao foi possivel gerar a analise inteligente.");
+  });
+
+  it("loads an investment market snapshot with auth headers", async () => {
+    const fetchMock = mockFetch({
+      snapshot: {
+        requestedTicker: "PETR4",
+        ticker: "PETR4",
+        name: "Petroleo Brasileiro SA Pfd",
+        currency: "BRL",
+        fetchedAt: "2026-06-30T03:10:00.000Z",
+        marketData: {
+          price: 38.14,
+          dailyChangePercent: 0.21,
+          source: "brapi"
+        },
+        fundamentals: {
+          pl: 4.56,
+          source: "brapi"
+        },
+        news: [],
+        sources: [{ name: "brapi", kind: "quote", status: "ok" }],
+        warnings: []
+      }
+    });
+
+    const snapshot = await getInvestmentMarketSnapshot({ email: "user@example.com", appToken: "token" }, "petr4");
+
+    expect(snapshot.ticker).toBe("PETR4");
+    expect(snapshot.marketData?.price).toBe(38.14);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:3333/api/investments/market-snapshot/PETR4",
+      expect.objectContaining({
+        headers: {
+          Authorization: "Bearer token"
+        },
+        cache: "no-store"
+      })
+    );
   });
 });

@@ -313,6 +313,45 @@ export type InvestmentIndexes = {
   };
 };
 
+export type InvestmentMarketSnapshot = {
+  requestedTicker: string;
+  ticker: string;
+  name?: string;
+  currency?: string;
+  fetchedAt: string;
+  marketData?: {
+    price?: number;
+    dailyChangePercent?: number;
+    previousClose?: number;
+    open?: number;
+    high?: number;
+    low?: number;
+    volume?: number;
+    marketCap?: number;
+    updatedAt?: string;
+    source: "brapi";
+  };
+  fundamentals?: {
+    dividendYield?: number;
+    pl?: number;
+    roe?: number;
+    earningsPerShare?: number;
+    source: "brapi";
+  };
+  news: Array<{
+    title: string;
+    source?: string;
+    publishedAt?: string;
+    url?: string;
+  }>;
+  sources: Array<{
+    name: "brapi" | "GDELT";
+    kind: "quote" | "news";
+    status: "ok" | "unavailable";
+  }>;
+  warnings: string[];
+};
+
 export type InvestmentImportPreview = {
   institution: "B3" | "XP" | "INTER" | "NUBANK" | "ITAU" | "OTHER";
   fileType: "CSV" | "XLSX" | "PDF";
@@ -821,6 +860,21 @@ export async function analyzeInvestment(
     internalIndexes: InvestmentIndexes;
     analysis: InvestmentAnalysis;
   };
+}
+
+export async function getInvestmentMarketSnapshot(user: ApiUser, ticker: string) {
+  const normalizedTicker = ticker.trim().toUpperCase();
+  const response = await fetch(`${getApiUrl()}/api/investments/market-snapshot/${encodeURIComponent(normalizedTicker)}`, {
+    headers: getApiUserHeaders(user),
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel carregar dados publicos do ativo.");
+  }
+
+  const data = (await response.json()) as { snapshot: InvestmentMarketSnapshot };
+  return data.snapshot;
 }
 
 export async function previewInvestmentImport(

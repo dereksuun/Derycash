@@ -22,7 +22,14 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { HelpButton } from "@/components/help/help-button";
 import { Button } from "@/components/ui/button";
-import { analyzeInvestment, getInvestmentPortfolio, simulateInvestment, type InvestmentSimulation } from "@/lib/api";
+import {
+  analyzeInvestment,
+  getInvestmentMarketSnapshot,
+  getInvestmentPortfolio,
+  simulateInvestment,
+  type InvestmentMarketSnapshot,
+  type InvestmentSimulation
+} from "@/lib/api";
 import { formatCurrency } from "@/lib/ui/formatters";
 import { focusRingClasses, surfaceClasses } from "@/lib/ui/tokens";
 import { cn } from "@/lib/utils";
@@ -69,6 +76,24 @@ function optionalNumberParam(value: string | string[] | undefined) {
   if (!raw) return undefined;
   const parsed = Number(raw.replace(/[^\d,.-]/g, "").replace(",", "."));
   return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function hasDefinedNumber(values: Array<number | undefined>) {
+  return values.some((value) => typeof value === "number" && Number.isFinite(value));
+}
+
+function formatAssetPrice(value: number | undefined, currency = "BRL") {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "Sem dado";
+
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency
+  }).format(value);
+}
+
+function formatPercent(value: number | undefined) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "Sem dado";
+  return `${value.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 }
 
 function isInvestmentTab(value: string | undefined): value is InvestmentTab {
@@ -259,6 +284,67 @@ function SimulationTab({
   );
 }
 
+function MarketSnapshotPanel({ snapshot }: { snapshot: InvestmentMarketSnapshot | null }) {
+  if (!snapshot) {
+    return (
+      <div className="rounded-md border bg-background/60 p-3 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-muted-foreground">Dados publicos</p>
+            <strong className="mt-1 block text-foreground">Aguardando ticker</strong>
+          </div>
+          <StatusBadge tone="info">brapi + GDELT</StatusBadge>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-md border bg-background/60 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">Dados publicos</p>
+          <strong className="mt-1 block truncate text-foreground">{snapshot.name ?? snapshot.ticker}</strong>
+        </div>
+        <StatusBadge tone={snapshot.marketData ? "healthy" : "attention"}>
+          {snapshot.marketData ? "Cotacao encontrada" : "Sem cotacao"}
+        </StatusBadge>
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div>
+          <p className="text-xs text-muted-foreground">Preco</p>
+          <strong>{formatAssetPrice(snapshot.marketData?.price, snapshot.currency)}</strong>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Hoje</p>
+          <strong>{formatPercent(snapshot.marketData?.dailyChangePercent)}</strong>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Noticias</p>
+          <strong>{snapshot.news.length}</strong>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        {snapshot.sources.map((source) => (
+          <StatusBadge key={`${source.name}-${source.kind}`} tone={source.status === "ok" ? "healthy" : "attention"}>
+            {source.name}
+          </StatusBadge>
+        ))}
+      </div>
+
+      {snapshot.warnings.length ? (
+        <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
+          {snapshot.warnings.slice(0, 2).map((warning) => (
+            <p key={warning}>{warning}</p>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function AnalysisTab({
   ticker,
   dailyChangePercent,
@@ -271,6 +357,7 @@ function AnalysisTab({
   monthlyContribution,
   months,
   annualRatePercent,
+  snapshot,
   intelligence
 }: {
   ticker: string;
@@ -284,6 +371,7 @@ function AnalysisTab({
   monthlyContribution: string;
   months: number;
   annualRatePercent: number;
+  snapshot: InvestmentMarketSnapshot | null;
   intelligence: Awaited<ReturnType<typeof analyzeInvestment>> | null;
 }) {
   return (
@@ -303,6 +391,7 @@ function AnalysisTab({
             <span className="font-medium text-foreground">Ticker</span>
             <input className={inputClassName} defaultValue={ticker} name="ticker" placeholder="PETR4" type="text" />
           </label>
+          <MarketSnapshotPanel snapshot={snapshot} />
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="grid gap-2 text-sm">
               <span className="font-medium text-foreground">Hoje %</span>
@@ -367,6 +456,31 @@ function AnalysisTab({
               tone="healthy"
             />
           </div>
+
+          {intelligence.analysis.newsAnalysis.length ? (
+            <article className="rounded-lg border bg-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm text-muted-foreground">Noticias usadas</p>
+                  <h2 className="mt-2 text-xl font-semibold tracking-normal">Leitura de contexto</h2>
+                </div>
+                <StatusBadge tone="info">{intelligence.analysis.newsAnalysis.length} itens</StatusBadge>
+              </div>
+              <div className="mt-4 grid gap-3">
+                {intelligence.analysis.newsAnalysis.slice(0, 4).map((item) => (
+                  <div className="rounded-md border bg-background/60 p-3" key={item.title}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong className="text-sm">{item.title}</strong>
+                      <StatusBadge tone={item.impact === "risk" || item.impact === "negative" ? "attention" : "info"}>
+                        {item.impact}
+                      </StatusBadge>
+                    </div>
+                    <p className="mt-2 text-sm text-muted-foreground">{item.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </article>
+          ) : null}
         </section>
       ) : (
         <EmptyState
@@ -410,13 +524,32 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
           annualRatePercent: Number.isFinite(annualRatePercent) ? annualRatePercent : 10
         }).catch(() => null)
       : null;
+  const marketSnapshot =
+    activeTab === "analysis" && ticker.length >= 3
+      ? await getInvestmentMarketSnapshot(session.user, ticker).catch(() => null)
+      : null;
+  const marketDataInput = {
+    price: marketSnapshot?.marketData?.price,
+    dailyChangePercent: dailyChangePercent ?? marketSnapshot?.marketData?.dailyChangePercent,
+    change7dPercent,
+    change30dPercent
+  };
+  const fundamentalsInput = {
+    dividendYield: dividendYield ?? marketSnapshot?.fundamentals?.dividendYield,
+    pl: pl ?? marketSnapshot?.fundamentals?.pl,
+    roe: roe ?? marketSnapshot?.fundamentals?.roe
+  };
   const intelligence =
     activeTab === "analysis" && ticker.length >= 3
       ? await analyzeInvestment(session.user, {
           ticker,
-          marketData: { dailyChangePercent, change7dPercent, change30dPercent },
-          fundamentals: { dividendYield, pl, roe },
-          news: [{ title: `Noticias recentes podem afetar a leitura de ${ticker}`, source: "Entrada manual" }]
+          marketData: hasDefinedNumber(Object.values(marketDataInput)) ? marketDataInput : undefined,
+          fundamentals: hasDefinedNumber(Object.values(fundamentalsInput)) ? fundamentalsInput : undefined,
+          news: marketSnapshot?.news.slice(0, 8).map((item) => ({
+            title: item.title,
+            source: item.source,
+            publishedAt: item.publishedAt
+          })) ?? []
         }).catch(() => null)
       : null;
   const investedCents = portfolio?.positions.reduce((total, position) => total + position.investedCents, 0) ?? 0;
@@ -490,6 +623,7 @@ export default async function InvestimentosPage({ searchParams }: PageProps) {
             months={months}
             pl={pl}
             roe={roe}
+            snapshot={marketSnapshot}
             ticker={ticker}
           />
         ) : null}
