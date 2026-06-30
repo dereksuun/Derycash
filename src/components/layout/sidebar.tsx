@@ -12,8 +12,8 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden min-h-screen w-72 shrink-0 border-r bg-background/80 px-4 py-5 backdrop-blur xl:block">
-      <div className="flex h-full flex-col">
+    <aside className="sticky top-0 hidden h-screen w-72 shrink-0 border-r bg-background/80 px-4 py-5 backdrop-blur xl:block">
+      <div className="flex h-full min-h-0 flex-col">
         <Link href="/dashboard" className="flex items-center gap-3 rounded-lg px-2 py-2">
           <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Coins className="h-5 w-5" />
@@ -24,7 +24,7 @@ export function Sidebar() {
           </span>
         </Link>
 
-        <nav className="mt-7 grid gap-5" aria-label="Navegacao principal">
+        <nav className="mt-7 grid min-h-0 flex-1 gap-5 overflow-y-auto pr-1" aria-label="Navegacao principal">
           {appNavSections.map((section) => (
             <div key={section.label} className="grid gap-1">
               <p className="px-3 text-[0.68rem] font-semibold uppercase tracking-normal text-muted-foreground/70">
@@ -51,15 +51,15 @@ export function Sidebar() {
           ))}
         </nav>
 
-        <div className="mt-auto grid gap-4">
-          <div className="rounded-lg border bg-card/80 p-4">
+        <div className="shrink-0 border-t pt-4">
+          <div className="mb-3 rounded-lg border bg-card/80 p-3">
             <p className="text-xs font-medium uppercase text-secondary">Dica rapida</p>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Comece pela grana livre agora; os detalhes ficam nas telas de apoio.
             </p>
           </div>
 
-          <Button variant="secondary" type="button" onClick={() => void signOut({ callbackUrl: "/login" })}>
+          <Button className="w-full" variant="secondary" type="button" onClick={() => void signOut({ callbackUrl: "/login" })}>
             <LogOut className="h-4 w-4" />
             Sair
           </Button>

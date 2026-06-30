@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { animate } from "animejs";
 import { Activity, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ type BufunfometroGaugeProps = {
   freeMoneyCents: number;
   expectedIncomeCents: number;
   risk: "SAFE" | "ATTENTION" | "DANGEROUS" | "CHAOTIC";
+  action?: ReactNode;
 };
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
@@ -55,7 +56,7 @@ function getValueSizeClass(value: string) {
   return "text-2xl";
 }
 
-export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }: BufunfometroGaugeProps) {
+export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk, action }: BufunfometroGaugeProps) {
   const valueRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef<SVGCircleElement>(null);
   const ratio = expectedIncomeCents > 0 ? Math.max(0, Math.min(1, freeMoneyCents / expectedIncomeCents)) : 0;
@@ -152,12 +153,14 @@ export function BufunfometroGauge({ freeMoneyCents, expectedIncomeCents, risk }:
           <div className="grid h-32 w-32 place-items-center rounded-full border border-primary/30 bg-primary/10 text-primary shadow-2xl shadow-primary/10">
             <Activity className="h-20 w-20" />
           </div>
-          <Button asChild variant="secondary">
-            <a href="#calculo-grana-livre">
-              <Calculator className="h-4 w-4" />
-              Entender calculo
-            </a>
-          </Button>
+          {action ?? (
+            <Button asChild variant="secondary">
+              <a href="#calculo-grana-livre">
+                <Calculator className="h-4 w-4" />
+                Entender calculo
+              </a>
+            </Button>
+          )}
         </div>
       </div>
     </section>

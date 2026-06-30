@@ -19,6 +19,7 @@ import { SectionCard } from "@/components/app/section-card";
 import { StatusBadge } from "@/components/app/status-badge";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { HelpButton } from "@/components/help/help-button";
+import { AppModal } from "@/components/ui/app-modal";
 import { Button } from "@/components/ui/button";
 import { getCreditCardInvoices, getCreditCardPurchases, getCreditCards } from "@/lib/api";
 import { formatCurrency } from "@/lib/ui/formatters";
@@ -52,6 +53,143 @@ function todayInputValue() {
   return new Date().toISOString().slice(0, 10);
 }
 
+type CreditCardItem = Awaited<ReturnType<typeof getCreditCards>>[number];
+
+function CreditCardForm() {
+  return (
+    <form action={createCreditCard} className="grid gap-5">
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Nome</span>
+        <input className={inputClassName} name="name" placeholder="Nubank roxinho" required type="text" />
+      </label>
+
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Instituicao</span>
+        <span className="relative">
+          <input className={cn(inputClassName, "pl-10")} name="institution" placeholder="Nubank" type="text" />
+          <Landmark className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        </span>
+      </label>
+
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Limite</span>
+        <input className={inputClassName} inputMode="decimal" name="limit" placeholder="R$ 3.000,00" required type="text" />
+      </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Fechamento</span>
+          <input className={inputClassName} max={31} min={1} name="closingDay" required type="number" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Vencimento</span>
+          <input className={inputClassName} max={31} min={1} name="dueDay" required type="number" />
+        </label>
+      </div>
+
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Cor</span>
+        <input className={cn(inputClassName, "p-1")} defaultValue="#24ffa1" name="color" type="color" />
+      </label>
+
+      <Button className="h-13 text-base" type="submit">
+        <WalletCards className="h-4 w-4" />
+        Salvar cartao
+      </Button>
+    </form>
+  );
+}
+
+function NewCreditCardModal() {
+  return (
+    <AppModal
+      eyebrow="Cartoes"
+      title="Cadastrar cartao"
+      description="Informe limite, fechamento e vencimento sem ocupar a area de faturas."
+      triggerIcon={<Plus className="h-4 w-4" />}
+      triggerLabel="Novo cartao"
+    >
+      <CreditCardForm />
+    </AppModal>
+  );
+}
+
+function CreditCardPurchaseForm({ cards }: { cards: CreditCardItem[] }) {
+  return (
+    <form action={createCreditCardPurchase} className="grid gap-5">
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Cartao</span>
+        <select className={inputClassName} disabled={cards.length === 0} name="creditCardId" required>
+          {cards.map((card) => (
+            <option key={card.id} value={card.id}>
+              {card.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Descricao</span>
+        <input className={inputClassName} disabled={cards.length === 0} name="description" placeholder="Mercado" required type="text" />
+      </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Valor total</span>
+          <input className={inputClassName} disabled={cards.length === 0} inputMode="decimal" name="totalAmount" placeholder="R$ 600,00" required type="text" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Parcelas</span>
+          <input className={inputClassName} defaultValue={1} disabled={cards.length === 0} max={48} min={1} name="installmentsCount" required type="number" />
+        </label>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Data</span>
+          <input className={inputClassName} defaultValue={todayInputValue()} disabled={cards.length === 0} name="purchasedAt" required type="date" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Categoria</span>
+          <span className="relative">
+            <input className={cn(inputClassName, "pl-10")} defaultValue="Geral" disabled={cards.length === 0} name="category" required type="text" />
+            <Layers3 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          </span>
+        </label>
+      </div>
+
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Observacao</span>
+        <textarea
+          className="min-h-24 rounded-md border bg-background/80 px-3 py-2 text-foreground shadow-inner shadow-black/20 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          disabled={cards.length === 0}
+          name="notes"
+          placeholder="Opcional"
+        />
+      </label>
+
+      <Button className="h-13 text-base" disabled={cards.length === 0} type="submit">
+        Salvar compra
+      </Button>
+    </form>
+  );
+}
+
+function NewCreditCardPurchaseModal({ cards }: { cards: CreditCardItem[] }) {
+  return (
+    <AppModal
+      eyebrow="Cartoes"
+      title="Cadastrar parcela"
+      description="Transforme uma compra em faturas futuras sem tirar espaco da analise."
+      triggerIcon={<BadgeDollarSign className="h-4 w-4" />}
+      triggerLabel="Nova compra"
+      triggerVariant="secondary"
+    >
+      <CreditCardPurchaseForm cards={cards} />
+    </AppModal>
+  );
+}
+
 export default async function CartoesPage() {
   const session = await auth();
 
@@ -77,12 +215,10 @@ export default async function CartoesPage() {
         description="Cadastre seus cartoes para o Bufunfometro enxergar limite, vencimento e fechamento antes das compras parceladas entrarem na jogada."
         helpAction={<HelpButton label="Como usar cartoes?" />}
         action={
-          <Button asChild>
-            <a href="#novo-cartao">
-              <Plus className="h-4 w-4" />
-              Novo cartao
-            </a>
-          </Button>
+          <>
+            <NewCreditCardPurchaseModal cards={cards} />
+            <NewCreditCardModal />
+          </>
         }
       />
 
@@ -92,7 +228,7 @@ export default async function CartoesPage() {
         <MetricCard label="Faturas abertas" value={formatCurrency(openInvoiceCents)} description={`${paidInvoices.length} fatura(s) ja pagas.`} tone={openInvoiceCents > 0 ? "attention" : "healthy"} />
       </section>
 
-      <section className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_30rem]">
+      <section className="mt-8">
         <SectionCard
           title="Fechamentos e parcelas"
           description="Acompanhe faturas atuais e marque parcelas como pagas quando necessario."
@@ -170,60 +306,9 @@ export default async function CartoesPage() {
             </div>
           )}
         </SectionCard>
-
-        <form action={createCreditCard} className={cn(surfaceClasses.subtleCard, "grid h-fit gap-5 p-6")} id="novo-cartao">
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 text-primary">
-              <CreditCard className="h-6 w-6" />
-            </span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-normal">Cadastrar cartao</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Informe limite, fechamento e vencimento.</p>
-            </div>
-          </div>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Nome</span>
-            <input className={inputClassName} name="name" placeholder="Nubank roxinho" required type="text" />
-          </label>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Instituicao</span>
-            <span className="relative">
-              <input className={cn(inputClassName, "pl-10")} name="institution" placeholder="Nubank" type="text" />
-              <Landmark className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            </span>
-          </label>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Limite</span>
-            <input className={inputClassName} inputMode="decimal" name="limit" placeholder="R$ 3.000,00" required type="text" />
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Fechamento</span>
-              <input className={inputClassName} max={31} min={1} name="closingDay" required type="number" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Vencimento</span>
-              <input className={inputClassName} max={31} min={1} name="dueDay" required type="number" />
-            </label>
-          </div>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Cor</span>
-            <input className={cn(inputClassName, "p-1")} defaultValue="#24ffa1" name="color" type="color" />
-          </label>
-
-          <Button className="h-13 text-base" type="submit">
-            <WalletCards className="h-4 w-4" />
-            Salvar cartao
-          </Button>
-        </form>
       </section>
 
-      <section className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_30rem]">
+      <section className="mt-8">
         <SectionCard title="Cartoes cadastrados" description="Revise limite, vencimento e fechamento de cada cartao.">
           {cards.length === 0 ? (
             <EmptyState
@@ -265,73 +350,6 @@ export default async function CartoesPage() {
             </div>
           )}
         </SectionCard>
-
-        <form action={createCreditCardPurchase} className={cn(surfaceClasses.subtleCard, "grid h-fit gap-5 p-6")}>
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-destructive/40 bg-destructive/10 text-destructive">
-              <BadgeDollarSign className="h-6 w-6" />
-            </span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-normal">Cadastrar parcela</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Transforme uma compra em faturas futuras visiveis.</p>
-            </div>
-          </div>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Cartao</span>
-            <select className={inputClassName} disabled={cards.length === 0} name="creditCardId" required>
-              {cards.map((card) => (
-                <option key={card.id} value={card.id}>
-                  {card.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Descricao</span>
-            <input className={inputClassName} disabled={cards.length === 0} name="description" placeholder="Mercado" required type="text" />
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Valor total</span>
-              <input className={inputClassName} disabled={cards.length === 0} inputMode="decimal" name="totalAmount" placeholder="R$ 600,00" required type="text" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Parcelas</span>
-              <input className={inputClassName} defaultValue={1} disabled={cards.length === 0} max={48} min={1} name="installmentsCount" required type="number" />
-            </label>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Data</span>
-              <input className={inputClassName} defaultValue={todayInputValue()} disabled={cards.length === 0} name="purchasedAt" required type="date" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Categoria</span>
-              <span className="relative">
-                <input className={cn(inputClassName, "pl-10")} defaultValue="Geral" disabled={cards.length === 0} name="category" required type="text" />
-                <Layers3 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              </span>
-            </label>
-          </div>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Observacao</span>
-            <textarea
-              className="min-h-24 rounded-md border bg-background/80 px-3 py-2 text-foreground shadow-inner shadow-black/20 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              disabled={cards.length === 0}
-              name="notes"
-              placeholder="Opcional"
-            />
-          </label>
-
-          <Button className="h-13 text-base" disabled={cards.length === 0} type="submit">
-            Salvar compra
-          </Button>
-        </form>
       </section>
 
       <SectionCard

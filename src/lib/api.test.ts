@@ -5,7 +5,8 @@ import {
   getApiUserHeaders,
   getApiUserId,
   previewInvestmentImport,
-  simulateCanIBuy
+  simulateCanIBuy,
+  updateMarketIndicators
 } from "./api";
 
 function mockFetch(data: unknown, ok = true) {
@@ -140,6 +141,37 @@ describe("api helpers", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:3333/api/investments/market-snapshot/PETR4",
       expect.objectContaining({
+        headers: {
+          Authorization: "Bearer token"
+        },
+        cache: "no-store"
+      })
+    );
+  });
+
+  it("posts a market indicator update with auth headers", async () => {
+    const fetchMock = mockFetch({
+      updated: 1,
+      indicators: [
+        {
+          id: "selic",
+          code: "SELIC_META",
+          name: "Meta Selic",
+          value: 10.5,
+          referenceAt: "2026-06-30T00:00:00.000Z",
+          source: "Banco Central SGS",
+          updatedAt: "2026-06-30T03:20:00.000Z"
+        }
+      ]
+    });
+
+    const result = await updateMarketIndicators({ email: "user@example.com", appToken: "token" });
+
+    expect(result.updated).toBe(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:3333/api/market-data/update",
+      expect.objectContaining({
+        method: "POST",
         headers: {
           Authorization: "Bearer token"
         },

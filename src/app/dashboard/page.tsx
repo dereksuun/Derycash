@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  Calculator,
   CalendarDays,
   CheckCircle2,
   CircleDollarSign,
@@ -22,11 +23,12 @@ import { SectionCard } from "@/components/app/section-card";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { BufunfometroGauge } from "@/components/dashboard/bufunfometro-gauge";
-import { SpendingCategoryChart } from "@/components/charts/spending-category-chart";
 import { MonthlyTimeline } from "@/components/dashboard/monthly-timeline";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { CalculationBreakdownCard } from "@/components/help/calculation-breakdown-card";
 import { HelpButton } from "@/components/help/help-button";
+import { AnimatedProgressBar } from "@/components/motion/animated-progress-bar";
+import { AppModal } from "@/components/ui/app-modal";
 import {
   getDashboardInsight,
   getDashboardSummary,
@@ -120,7 +122,7 @@ function DashboardInsightStrip({ insight, summary }: { insight: DashboardInsight
 
   return (
     <section className="rounded-lg border bg-card/75 p-5">
-      <div className="grid gap-5 2xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto] 2xl:items-center">
+      <div className="grid gap-5 xl:grid-cols-[1.1fr_1.4fr] xl:items-start">
         <div className="flex items-start gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
             <CalendarDays className="h-5 w-5" />
@@ -133,47 +135,92 @@ function DashboardInsightStrip({ insight, summary }: { insight: DashboardInsight
           </div>
         </div>
 
-        <div>
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <CheckCircle2 className="h-4 w-4 text-primary" />
-            Pontos positivos
-          </p>
-          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
-            {positivePoints.slice(0, 2).map((point) => (
-              <li key={point}>- {point}</li>
-            ))}
-          </ul>
+        <div className="grid gap-3 md:grid-cols-3">
+          {[
+            { title: "Pontos positivos", icon: CheckCircle2, tone: "text-primary", items: positivePoints },
+            { title: "Atencao", icon: AlertTriangle, tone: "text-amber-300", items: attentionPoints },
+            { title: "Alertas", icon: ShieldCheck, tone: "text-destructive", items: alerts }
+          ].map((group) => (
+            <div className="rounded-md border bg-background/45 p-3" key={group.title}>
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <group.icon className={cn("h-4 w-4", group.tone)} />
+                {group.title}
+              </p>
+              <ul className="mt-2 grid gap-1 text-sm leading-5 text-muted-foreground">
+                {group.items.slice(0, 2).map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-
-        <div>
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <AlertTriangle className="h-4 w-4 text-amber-300" />
-            Atencao
-          </p>
-          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
-            {attentionPoints.slice(0, 2).map((point) => (
-              <li key={point}>- {point}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <ShieldCheck className="h-4 w-4 text-destructive" />
-            Alertas
-          </p>
-          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
-            {alerts.slice(0, 2).map((point) => (
-              <li key={point}>- {point}</li>
-            ))}
-          </ul>
-        </div>
-
-        <Button asChild variant="secondary">
-          <a href="#calculo-grana-livre">Ver detalhes</a>
-        </Button>
       </div>
     </section>
+  );
+}
+
+function DashboardBreakdownModal({ summary }: { summary: DashboardSummary }) {
+  return (
+    <AppModal
+      eyebrow="Calculo"
+      title="Entender calculo da grana livre agora"
+      description="Veja de onde veio o valor principal sem ocupar o fim da pagina."
+      triggerIcon={<Calculator className="h-4 w-4" />}
+      triggerLabel="Entender calculo"
+      triggerVariant="secondary"
+      size="xl"
+    >
+      <CalculationBreakdownCard
+        title="Grana livre agora"
+        description="Esse resumo mostra de onde veio o valor principal do dashboard."
+        items={[
+          { label: "Renda prevista do mes", value: formatCurrency(summary.expectedIncomeCents), operation: "+" },
+          { label: "Contas pendentes", value: formatCurrency(summary.pendingExpensesCents), operation: "-" },
+          { label: "Fatura atual", value: formatCurrency(summary.currentInvoiceCents), operation: "-" },
+          { label: "Gastos avulsos", value: formatCurrency(summary.monthlyTransactionsCents), operation: "-" },
+          { label: "Valor reservado", value: formatCurrency(summary.protectedGoalCents), operation: "-" },
+          { label: "Grana livre agora", value: formatCurrency(summary.realFreeMoneyCents), operation: "=" }
+        ]}
+        footer="O valor reservado junta meta do mes e reserva de imprevistos para evitar que essa grana vire gasto sem querer."
+      />
+    </AppModal>
+  );
+}
+
+function CategoryBreakdown({ data, totalCents }: { data: Array<{ category: string; amountCents: number }>; totalCents: number }) {
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={PiggyBank}
+        eyebrow="Categorias"
+        title="Sem gastos categorizados"
+        description="Quando houver gastos no mes, eles aparecem aqui como barras comparaveis."
+      />
+    );
+  }
+
+  const maxCents = Math.max(...data.map((item) => item.amountCents), 1);
+
+  return (
+    <div className="grid gap-4">
+      {data.map((item) => {
+        const percent = Math.round((item.amountCents / maxCents) * 100);
+        const share = totalCents > 0 ? Math.round((item.amountCents / totalCents) * 100) : 0;
+
+        return (
+          <div key={item.category} className="rounded-md border bg-background/45 p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <strong className="text-base">{item.category}</strong>
+                <p className="mt-1 text-xs text-muted-foreground">{share}% do total registrado</p>
+              </div>
+              <strong>{formatCurrency(item.amountCents)}</strong>
+            </div>
+            <AnimatedProgressBar value={percent} className="mt-4 h-2 bg-muted" barClassName="bg-primary" />
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -365,13 +412,28 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <MetricGrid columns={3} className="mt-8">
+      <div className="mt-8">
+        <BufunfometroGauge
+          expectedIncomeCents={summary.expectedIncomeCents}
+          freeMoneyCents={summary.realFreeMoneyCents}
+          risk={summary.creditCardRisk}
+          action={<DashboardBreakdownModal summary={summary} />}
+        />
+      </div>
+
+      <MetricGrid columns={3} className="mt-5">
         <MetricCard
           label="Score Derycash"
           value={derycashScore}
-          description={derycashScore >= 80 ? "Mes com boa margem de decisao." : derycashScore >= 55 ? "Mes exige acompanhamento." : "Mes apertado para novas escolhas."}
+          description={
+            derycashScore >= 80
+              ? "Pontuacao de saude financeira; badge indica risco."
+              : derycashScore >= 55
+                ? "Mes exige acompanhamento antes de novas escolhas."
+                : "Mes apertado para novas escolhas."
+          }
           tone={derycashScore >= 80 ? "healthy" : derycashScore >= 55 ? "attention" : "danger"}
-          badge={riskLabels[summary.creditCardRisk]}
+          badge={`Risco ${riskLabels[summary.creditCardRisk].toLowerCase()}`}
           emphasis="strong"
         />
         <MetricCard
@@ -405,30 +467,6 @@ export default async function DashboardPage() {
         ))}
       </section>
 
-      <div className="mt-6">
-        <BufunfometroGauge
-          expectedIncomeCents={summary.expectedIncomeCents}
-          freeMoneyCents={summary.realFreeMoneyCents}
-          risk={summary.creditCardRisk}
-        />
-      </div>
-
-      <div className="mt-6" id="calculo-grana-livre">
-        <CalculationBreakdownCard
-          title="Entender calculo da grana livre agora"
-          description="Esse resumo mostra de onde veio o valor principal do dashboard."
-          items={[
-            { label: "Renda prevista do mes", value: formatCurrency(summary.expectedIncomeCents), operation: "+" },
-            { label: "Contas pendentes", value: formatCurrency(summary.pendingExpensesCents), operation: "-" },
-            { label: "Fatura atual", value: formatCurrency(summary.currentInvoiceCents), operation: "-" },
-            { label: "Gastos avulsos", value: formatCurrency(summary.monthlyTransactionsCents), operation: "-" },
-            { label: "Valor reservado", value: formatCurrency(summary.protectedGoalCents), operation: "-" },
-            { label: "Grana livre agora", value: formatCurrency(summary.realFreeMoneyCents), operation: "=" }
-          ]}
-          footer="O valor reservado junta meta do mes e reserva de imprevistos para evitar que essa grana vire gasto sem querer."
-        />
-      </div>
-
       <section className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_34rem]">
         <SectionCard
           title="Gastos por categoria"
@@ -442,7 +480,7 @@ export default async function DashboardPage() {
             </Button>
           }
         >
-          <SpendingCategoryChart data={categoryTotals} />
+          <CategoryBreakdown data={categoryTotals} totalCents={summary.monthlyTransactionsCents} />
         </SectionCard>
 
         <MonthlyTimeline events={timeline.events} />

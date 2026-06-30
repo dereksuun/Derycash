@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { ArrowRight, BadgeDollarSign, CalendarDays, CircleDollarSign, Layers3, Plus, ReceiptText, Trash2, WalletCards } from "lucide-react";
+import { BadgeDollarSign, CalendarDays, CircleDollarSign, Layers3, Plus, ReceiptText, Trash2, WalletCards } from "lucide-react";
 import { auth } from "@/auth";
 import { MetricCard } from "@/components/app/metric-card";
 import { PageHeader } from "@/components/app/page-header";
@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { HelpButton } from "@/components/help/help-button";
 import { AnimatedDataList } from "@/components/motion/animated-data-list";
+import { AppModal } from "@/components/ui/app-modal";
 import { Button } from "@/components/ui/button";
 import { getTransactions } from "@/lib/api";
 import { formatCurrency } from "@/lib/ui/formatters";
@@ -48,12 +49,7 @@ export default async function GastosPage() {
         description="Anote Pix, debito, dinheiro e pequenas compras do dia a dia para a grana livre nao virar ficcao."
         helpAction={<HelpButton label="Como registrar gastos?" />}
         action={
-          <Button asChild>
-            <a href="#novo-gasto">
-              <Plus className="h-4 w-4" />
-              Registrar gasto
-            </a>
-          </Button>
+          <NewTransactionModal />
         }
       />
 
@@ -63,7 +59,7 @@ export default async function GastosPage() {
         <MetricCard label="Categorias usadas" value={String(categories.size)} description="Ajuda o dashboard a montar o raio-X." tone="healthy" />
       </section>
 
-      <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_28rem]">
+      <section className="mt-8">
         <AnimatedDataList>
           {transactions.length === 0 ? (
             <EmptyState
@@ -72,12 +68,7 @@ export default async function GastosPage() {
               icon={BadgeDollarSign}
               title="A grana ainda parece intacta"
               action={
-                <Button asChild variant="secondary">
-                  <a href="#novo-gasto">
-                    Cadastrar primeiro gasto
-                    <ArrowRight className="h-4 w-4" />
-                  </a>
-                </Button>
+                <NewTransactionModal triggerVariant="secondary" />
               }
             />
           ) : (
@@ -115,63 +106,73 @@ export default async function GastosPage() {
           )}
         </AnimatedDataList>
 
-        <form action={createTransaction} className={cn(surfaceClasses.subtleCard, "grid h-fit gap-5 p-6")} id="novo-gasto">
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-destructive/40 bg-destructive/10 text-destructive">
-              <Plus className="h-6 w-6" />
-            </span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-normal">Cadastrar gasto</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Registre a saida antes dela sumir da memoria.</p>
-            </div>
-          </div>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Descricao</span>
-            <input className={inputClassName} name="description" placeholder="Almoco" required type="text" />
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Valor</span>
-              <input className={inputClassName} inputMode="decimal" name="amount" placeholder="R$ 35,00" required type="text" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Data</span>
-              <input className={inputClassName} defaultValue={todayInputValue()} name="occurredAt" required type="date" />
-            </label>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Categoria</span>
-              <span className="relative">
-                <input className={cn(inputClassName, "pl-10")} defaultValue="Geral" name="category" required type="text" />
-                <Layers3 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              </span>
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Pagamento</span>
-              <select className={inputClassName} defaultValue="PIX" name="paymentType">
-                <option value="PIX">Pix</option>
-                <option value="DEBITO">Debito</option>
-                <option value="DINHEIRO">Dinheiro</option>
-                <option value="OUTRO">Outro</option>
-              </select>
-            </label>
-          </div>
-
-          <Button className="h-13 text-base" type="submit">
-            <WalletCards className="h-4 w-4" />
-            Salvar gasto
-          </Button>
-
-          <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <CircleDollarSign className="h-4 w-4 text-primary" />
-            O dashboard recalcula a grana livre apos salvar.
-          </p>
-        </form>
       </section>
     </main>
+  );
+}
+
+function TransactionForm() {
+  return (
+    <form action={createTransaction} className="grid gap-5">
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Descricao</span>
+        <input className={inputClassName} name="description" placeholder="Almoco" required type="text" />
+      </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Valor</span>
+          <input className={inputClassName} inputMode="decimal" name="amount" placeholder="R$ 35,00" required type="text" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Data</span>
+          <input className={inputClassName} defaultValue={todayInputValue()} name="occurredAt" required type="date" />
+        </label>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Categoria</span>
+          <span className="relative">
+            <input className={cn(inputClassName, "pl-10")} defaultValue="Geral" name="category" required type="text" />
+            <Layers3 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          </span>
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Pagamento</span>
+          <select className={inputClassName} defaultValue="PIX" name="paymentType">
+            <option value="PIX">Pix</option>
+            <option value="DEBITO">Debito</option>
+            <option value="DINHEIRO">Dinheiro</option>
+            <option value="OUTRO">Outro</option>
+          </select>
+        </label>
+      </div>
+
+      <Button className="h-13 text-base" type="submit">
+        <WalletCards className="h-4 w-4" />
+        Salvar gasto
+      </Button>
+
+      <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <CircleDollarSign className="h-4 w-4 text-primary" />
+        O dashboard recalcula a grana livre apos salvar.
+      </p>
+    </form>
+  );
+}
+
+function NewTransactionModal({ triggerVariant }: { triggerVariant?: "secondary" }) {
+  return (
+    <AppModal
+      eyebrow="Gastos avulsos"
+      title="Cadastrar gasto"
+      description="Registre a saida em uma janela focada, sem empurrar o historico para o lado."
+      triggerIcon={<Plus className="h-4 w-4" />}
+      triggerLabel="Registrar gasto"
+      triggerVariant={triggerVariant}
+    >
+      <TransactionForm />
+    </AppModal>
   );
 }

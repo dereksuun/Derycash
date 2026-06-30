@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
-import { ArrowRight, CalendarDays, CircleDollarSign, Home, Plus, ReceiptText, Trash2, WalletCards } from "lucide-react";
+import { CalendarDays, CircleDollarSign, Home, Plus, ReceiptText, Trash2, WalletCards } from "lucide-react";
 import { auth } from "@/auth";
 import { MetricCard } from "@/components/app/metric-card";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { HelpButton } from "@/components/help/help-button";
+import { AppModal } from "@/components/ui/app-modal";
 import { Button } from "@/components/ui/button";
 import { getRecurringExpenses } from "@/lib/api";
 import { formatCurrency } from "@/lib/ui/formatters";
@@ -60,14 +61,7 @@ function RecurringExpensesTable({ expenses, paidCount }: { expenses: RecurringEx
         eyebrow="Nenhum boleto inevitavel cadastrado."
         icon={ReceiptText}
         title="Ou voce esta livre, ou esqueceu de alguma coisa"
-        action={
-          <Button asChild variant="secondary">
-            <a href="#nova-conta">
-              Cadastrar primeira conta
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          </Button>
-        }
+        action={<NewRecurringExpenseModal triggerVariant="secondary" />}
       />
     );
   }
@@ -80,7 +74,7 @@ function RecurringExpensesTable({ expenses, paidCount }: { expenses: RecurringEx
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[760px] border-collapse text-left text-sm">
           <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
             <tr>
               <th className="px-5 py-3 font-medium">Conta</th>
@@ -168,6 +162,81 @@ function RecurringExpensesTable({ expenses, paidCount }: { expenses: RecurringEx
   );
 }
 
+function RecurringExpenseForm() {
+  return (
+    <form action={createRecurringExpense} className="grid gap-5">
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Nome</span>
+        <span className="relative">
+          <input className={cn(inputClassName, "pl-10")} name="name" placeholder="Internet" required type="text" />
+          <Home className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        </span>
+      </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Valor previsto</span>
+          <input className={inputClassName} inputMode="decimal" name="expectedAmount" placeholder="R$ 120,00" required type="text" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Vencimento</span>
+          <input className={inputClassName} max={31} min={1} name="dueDay" required type="number" />
+        </label>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Categoria</span>
+          <input className={inputClassName} defaultValue="Casa" name="category" required type="text" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Tipo</span>
+          <select className={inputClassName} defaultValue="FIXA" name="type">
+            <option value="FIXA">Fixa</option>
+            <option value="VARIAVEL">Variavel</option>
+            <option value="ASSINATURA">Assinatura</option>
+            <option value="TEMPORARIA">Temporaria</option>
+          </select>
+        </label>
+      </div>
+
+      <label className="flex items-center gap-3 rounded-md border bg-background/60 p-3 text-sm">
+        <input defaultChecked name="isEssential" type="checkbox" />
+        Conta essencial
+      </label>
+      <label className="flex items-center gap-3 rounded-md border bg-background/60 p-3 text-sm">
+        <input name="isVariable" type="checkbox" />
+        Valor pode variar
+      </label>
+
+      <Button className="h-13 text-base" type="submit">
+        <WalletCards className="h-4 w-4" />
+        Salvar conta
+      </Button>
+
+      <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <CircleDollarSign className="h-4 w-4 text-primary" />
+        Contas pendentes entram no calculo da grana livre.
+      </p>
+    </form>
+  );
+}
+
+function NewRecurringExpenseModal({ triggerVariant }: { triggerVariant?: "secondary" }) {
+  return (
+    <AppModal
+      eyebrow="Contas fixas"
+      title="Cadastrar boleto"
+      description="Inclua o compromisso em uma janela focada e deixe a tabela livre para consulta."
+      triggerIcon={<Plus className="h-4 w-4" />}
+      triggerLabel="Nova conta"
+      triggerVariant={triggerVariant}
+    >
+      <RecurringExpenseForm />
+    </AppModal>
+  );
+}
+
 export default async function ContasPage() {
   const session = await auth();
 
@@ -188,12 +257,7 @@ export default async function ContasPage() {
         description="Cadastre aluguel, internet, academia e qualquer compromisso que precisa entrar na conta antes da grana parecer livre demais."
         helpAction={<HelpButton label="Como usar contas?" />}
         action={
-          <Button asChild>
-            <a href="#nova-conta">
-              <Plus className="h-4 w-4" />
-              Nova conta
-            </a>
-          </Button>
+          <NewRecurringExpenseModal />
         }
       />
 
@@ -203,74 +267,8 @@ export default async function ContasPage() {
         <MetricCard label="Grana comprometida" value={formatCurrency(pendingTotalCents)} description="Valor previsto pendente." tone={pendingTotalCents > 0 ? "attention" : "healthy"} />
       </section>
 
-      <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_30rem]">
+      <section className="mt-8">
         <RecurringExpensesTable expenses={expenses} paidCount={paidExpenses.length} />
-
-        <form action={createRecurringExpense} className={cn(surfaceClasses.subtleCard, "grid h-fit gap-5 p-6")} id="nova-conta">
-          <div className="flex items-start gap-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 text-primary">
-              <Plus className="h-6 w-6" />
-            </span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-normal">Cadastrar boleto</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Inclua o compromisso antes de ele virar surpresa.</p>
-            </div>
-          </div>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Nome</span>
-            <span className="relative">
-              <input className={cn(inputClassName, "pl-10")} name="name" placeholder="Internet" required type="text" />
-              <Home className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            </span>
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Valor previsto</span>
-              <input className={inputClassName} inputMode="decimal" name="expectedAmount" placeholder="R$ 120,00" required type="text" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Vencimento</span>
-              <input className={inputClassName} max={31} min={1} name="dueDay" required type="number" />
-            </label>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Categoria</span>
-              <input className={inputClassName} defaultValue="Casa" name="category" required type="text" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Tipo</span>
-              <select className={inputClassName} defaultValue="FIXA" name="type">
-                <option value="FIXA">Fixa</option>
-                <option value="VARIAVEL">Variavel</option>
-                <option value="ASSINATURA">Assinatura</option>
-                <option value="TEMPORARIA">Temporaria</option>
-              </select>
-            </label>
-          </div>
-
-          <label className="flex items-center gap-3 rounded-md border bg-background/60 p-3 text-sm">
-            <input defaultChecked name="isEssential" type="checkbox" />
-            Conta essencial
-          </label>
-          <label className="flex items-center gap-3 rounded-md border bg-background/60 p-3 text-sm">
-            <input name="isVariable" type="checkbox" />
-            Valor pode variar
-          </label>
-
-          <Button className="h-13 text-base" type="submit">
-            <WalletCards className="h-4 w-4" />
-            Salvar conta
-          </Button>
-
-          <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <CircleDollarSign className="h-4 w-4 text-primary" />
-            Contas pendentes entram no calculo da grana livre.
-          </p>
-        </form>
       </section>
     </main>
   );

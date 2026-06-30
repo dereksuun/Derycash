@@ -443,6 +443,11 @@ type MarketIndicatorsResponse = {
   indicators: MarketIndicator[];
 };
 
+type MarketIndicatorsUpdateResponse = {
+  updated: number;
+  indicators: MarketIndicator[];
+};
+
 export type FinancialReport = {
   generatedAt: string;
   period: {
@@ -997,6 +1002,20 @@ export async function getMarketIndicators(user: ApiUser) {
 
   const data = (await response.json()) as MarketIndicatorsResponse;
   return data.indicators;
+}
+
+export async function updateMarketIndicators(user: ApiUser) {
+  const response = await fetch(`${getApiUrl()}/api/market-data/update`, {
+    method: "POST",
+    headers: getApiUserHeaders(user),
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Nao foi possivel atualizar os indicadores.");
+  }
+
+  return (await response.json()) as MarketIndicatorsUpdateResponse;
 }
 
 function reportSearchParams(input: FinancialReportPeriodInput = {}) {

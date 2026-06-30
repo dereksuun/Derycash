@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Activity, ArrowRight, BarChart3, CalendarDays, DatabaseZap, ShieldCheck, TrendingUp } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, DatabaseZap, RefreshCcw, ShieldCheck, TrendingUp } from "lucide-react";
 import { auth } from "@/auth";
 import { MetricCard } from "@/components/app/metric-card";
 import { PageHeader } from "@/components/app/page-header";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { getMarketIndicators } from "@/lib/api";
 import { surfaceClasses } from "@/lib/ui/tokens";
+import { refreshMarketIndicators } from "./actions";
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -40,12 +41,20 @@ export default async function IndicadoresPage() {
         description="Dados macroeconomicos em cache para apoiar estudos e simulacoes sem depender de consultas excessivas."
         helpAction={<HelpButton label="Como usar indicadores?" />}
         action={
-          <Button asChild>
-            <a href="/investimentos">
-              Investimentos
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          </Button>
+          <>
+            <form action={refreshMarketIndicators}>
+              <Button type="submit">
+                <RefreshCcw className="h-4 w-4" />
+                Atualizar indicadores
+              </Button>
+            </form>
+            <Button asChild variant="secondary">
+              <a href="/investimentos">
+                Investimentos
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </Button>
+          </>
         }
       />
 
@@ -128,14 +137,14 @@ export default async function IndicadoresPage() {
           icon={BarChart3}
           eyebrow="Indicadores"
           title="O radar ainda esta sem sinal"
-          description="Rode o cron protegido no backend para preencher Selic, IPCA, CDI e outros dados educativos."
+          description="Atualize agora para buscar Selic, IPCA, CDI e outros dados educativos no Banco Central."
           action={
-            <Button asChild variant="secondary">
-              <a href="/dashboard">
-                Voltar ao resumo
-                <Activity className="h-4 w-4" />
-              </a>
-            </Button>
+            <form action={refreshMarketIndicators}>
+              <Button type="submit" variant="secondary">
+                <RefreshCcw className="h-4 w-4" />
+                Atualizar agora
+              </Button>
+            </form>
           }
         />
       )}

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import { ArrowRight, CalendarDays, CircleDollarSign, Goal, PiggyBank, Plus, Target, Trash2, TrendingUp, WalletCards } from "lucide-react";
+import { CalendarDays, CircleDollarSign, Goal, PiggyBank, Plus, Target, Trash2, TrendingUp, WalletCards } from "lucide-react";
 import { auth } from "@/auth";
-import { ActionPanel } from "@/components/app/action-panel";
 import { MetricCard } from "@/components/app/metric-card";
 import { MetricGrid } from "@/components/app/metric-grid";
 import { PageHeader } from "@/components/app/page-header";
@@ -9,6 +8,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { HelpButton } from "@/components/help/help-button";
 import { AnimatedProgressBar } from "@/components/motion/animated-progress-bar";
+import { AppModal } from "@/components/ui/app-modal";
 import { Button } from "@/components/ui/button";
 import { getGoals } from "@/lib/api";
 import { formatCurrency } from "@/lib/ui/formatters";
@@ -65,6 +65,68 @@ function contributionSuggestions(goal: Awaited<ReturnType<typeof getGoals>>[numb
   };
 }
 
+function GoalForm() {
+  return (
+    <form action={createGoal} className="grid gap-5">
+      <div className="flex items-center gap-3 rounded-md border bg-background/45 p-3 text-sm text-muted-foreground">
+        <Goal className="h-5 w-5 shrink-0 text-accent" />O valor reservado sai da grana livre para dar destino ao dinheiro antes do impulso.
+      </div>
+
+      <label className="grid gap-2 text-sm">
+        <span className="font-medium text-foreground">Nome</span>
+        <input className={inputClassName} name="name" placeholder="Reserva de emergencia" required type="text" />
+      </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Objetivo</span>
+          <input className={inputClassName} inputMode="decimal" name="targetAmount" placeholder="R$ 5.000,00" required type="text" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Ja guardado</span>
+          <input className={inputClassName} defaultValue="0,00" inputMode="decimal" name="currentAmount" type="text" />
+        </label>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Prazo</span>
+          <input className={inputClassName} name="deadline" type="date" />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="font-medium text-foreground">Prioridade</span>
+          <input className={inputClassName} defaultValue={1} max={5} min={0} name="priority" type="number" />
+        </label>
+      </div>
+
+      <Button className="h-13 text-base" type="submit">
+        <WalletCards className="h-4 w-4" />
+        Salvar meta
+      </Button>
+
+      <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <CircleDollarSign className="h-4 w-4 text-primary" />
+        Metas ajudam a separar dinheiro antes do gasto.
+      </p>
+    </form>
+  );
+}
+
+function NewGoalModal({ triggerVariant }: { triggerVariant?: "secondary" }) {
+  return (
+    <AppModal
+      eyebrow="Metas"
+      title="Criar cofrinho"
+      description="Defina o objetivo em um pop-up e deixe a tela principal para acompanhar progresso."
+      triggerIcon={<Plus className="h-4 w-4" />}
+      triggerLabel="Nova meta"
+      triggerVariant={triggerVariant}
+    >
+      <GoalForm />
+    </AppModal>
+  );
+}
+
 export default async function MetasPage() {
   const session = await auth();
 
@@ -85,14 +147,7 @@ export default async function MetasPage() {
         title="Cofrinhos"
         description="De destino para a grana antes que ela desapareca em compras aleatorias."
         helpAction={<HelpButton label="Como criar metas?" />}
-        action={
-          <Button asChild>
-            <a href="#nova-meta">
-              <Plus className="h-4 w-4" />
-              Nova meta
-            </a>
-          </Button>
-        }
+        action={<NewGoalModal />}
       />
 
       <MetricGrid columns={3} className="mt-8">
@@ -101,7 +156,7 @@ export default async function MetasPage() {
         <MetricCard label="Cumpridas" value={String(completedGoals)} description="Metas que chegaram a 100%." tone="healthy" />
       </MetricGrid>
 
-      <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_30rem]">
+      <section className="mt-8">
         <div className="grid gap-4">
           {goals.length === 0 ? (
             <EmptyState
@@ -109,14 +164,7 @@ export default async function MetasPage() {
               eyebrow="Nenhum cofrinho criado ainda."
               icon={PiggyBank}
               title="Bora dar um destino decente pra sua grana?"
-              action={
-                <Button asChild variant="secondary">
-                  <a href="#nova-meta">
-                    Criar primeira meta
-                    <ArrowRight className="h-4 w-4" />
-                  </a>
-                </Button>
-              }
+              action={<NewGoalModal triggerVariant="secondary" />}
             />
           ) : (
             goals.map((goal) => {
@@ -221,56 +269,6 @@ export default async function MetasPage() {
           )}
         </div>
 
-        <ActionPanel
-          id="nova-meta"
-          eyebrow="Nova meta"
-          title="Criar cofrinho"
-          description="Defina um objetivo e acompanhe o caminho ate la."
-        >
-          <form action={createGoal} className="grid gap-5">
-            <div className="flex items-center gap-3 rounded-md border bg-background/45 p-3 text-sm text-muted-foreground">
-              <Goal className="h-5 w-5 shrink-0 text-accent" />
-              O valor reservado sai da grana livre para dar destino ao dinheiro antes do impulso.
-            </div>
-
-          <label className="grid gap-2 text-sm">
-            <span className="font-medium text-foreground">Nome</span>
-            <input className={inputClassName} name="name" placeholder="Reserva de emergencia" required type="text" />
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Objetivo</span>
-              <input className={inputClassName} inputMode="decimal" name="targetAmount" placeholder="R$ 5.000,00" required type="text" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Ja guardado</span>
-              <input className={inputClassName} defaultValue="0,00" inputMode="decimal" name="currentAmount" type="text" />
-            </label>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Prazo</span>
-              <input className={inputClassName} name="deadline" type="date" />
-            </label>
-            <label className="grid gap-2 text-sm">
-              <span className="font-medium text-foreground">Prioridade</span>
-              <input className={inputClassName} defaultValue={1} max={5} min={0} name="priority" type="number" />
-            </label>
-          </div>
-
-          <Button className="h-13 text-base" type="submit">
-            <WalletCards className="h-4 w-4" />
-            Salvar meta
-          </Button>
-
-          <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <CircleDollarSign className="h-4 w-4 text-primary" />
-            Metas ajudam a separar dinheiro antes do gasto.
-          </p>
-          </form>
-        </ActionPanel>
       </section>
     </main>
   );

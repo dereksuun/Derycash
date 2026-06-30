@@ -1,14 +1,12 @@
 import { redirect } from "next/navigation";
 import {
   Activity,
-  ArrowRight,
   BadgeCheck,
   BarChart3,
   CalendarDays,
   CircleDollarSign,
   Clock3,
   HandCoins,
-  PencilLine,
   Plus,
   ReceiptText,
   ShieldCheck,
@@ -21,6 +19,7 @@ import {
 import { auth } from "@/auth";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { HelpButton } from "@/components/help/help-button";
+import { AppModal } from "@/components/ui/app-modal";
 import { Button } from "@/components/ui/button";
 import { getIncomes } from "@/lib/api";
 import { formatCurrency } from "@/lib/ui/formatters";
@@ -96,24 +95,6 @@ function IncomeMetricCard({
   );
 }
 
-function IncomeTabs() {
-  return (
-    <div className="flex max-w-full overflow-x-auto rounded-lg border bg-card/70 p-1">
-      <span className="inline-flex h-12 shrink-0 items-center gap-2 rounded-md bg-primary/10 px-5 text-sm font-medium text-primary shadow-inner shadow-primary/10">
-        <Clock3 className="h-4 w-4" />
-        Historico
-      </span>
-      <a
-        className="inline-flex h-12 shrink-0 items-center gap-2 rounded-md px-5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        href="#nova-renda"
-      >
-        <PencilLine className="h-4 w-4" />
-        Nova entrada
-      </a>
-    </div>
-  );
-}
-
 function IncomeEmptyState() {
   return (
     <article className={cn(surfaceClasses.subtleCard, "flex min-h-[30rem] items-center justify-center p-8 text-center")}>
@@ -139,12 +120,9 @@ function IncomeEmptyState() {
             </div>
           ))}
         </div>
-        <Button asChild className="mt-8" variant="secondary">
-          <a href="#nova-renda">
-            Cadastrar nova entrada
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        </Button>
+        <div className="mt-8 flex justify-center">
+          <NewIncomeModal triggerVariant="secondary" />
+        </div>
       </div>
     </article>
   );
@@ -152,17 +130,7 @@ function IncomeEmptyState() {
 
 function IncomeForm() {
   return (
-    <form action={createIncome} className={cn(surfaceClasses.subtleCard, "grid h-fit gap-5 p-6")} id="nova-renda">
-      <div className="flex items-start gap-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-primary/40 bg-primary/10 text-primary">
-          <Plus className="h-6 w-6" />
-        </span>
-        <div>
-          <h2 className="text-2xl font-semibold tracking-normal">Cadastrar renda</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">Registre sua entrada extra em poucos passos.</p>
-        </div>
-      </div>
-
+    <form action={createIncome} className="grid gap-5">
       <label className="grid gap-2 text-sm">
         <span className="font-medium text-foreground">Descricao</span>
         <span className="relative">
@@ -218,6 +186,21 @@ function IncomeForm() {
   );
 }
 
+function NewIncomeModal({ triggerVariant }: { triggerVariant?: "secondary" }) {
+  return (
+    <AppModal
+      eyebrow="Rendas"
+      title="Cadastrar renda"
+      description="Registre uma entrada extra sem perder o contexto do historico."
+      triggerIcon={<Plus className="h-4 w-4" />}
+      triggerLabel="Nova entrada"
+      triggerVariant={triggerVariant}
+    >
+      <IncomeForm />
+    </AppModal>
+  );
+}
+
 export default async function RendasPage() {
   const session = await auth();
 
@@ -247,12 +230,7 @@ export default async function RendasPage() {
         </div>
         <div className="flex shrink-0 flex-wrap gap-3">
           <HelpButton label="Como usar esta pagina?" />
-          <Button asChild>
-            <a href="#nova-renda">
-              <Plus className="h-4 w-4" />
-              Nova entrada
-            </a>
-          </Button>
+          <NewIncomeModal />
         </div>
       </header>
 
@@ -280,52 +258,55 @@ export default async function RendasPage() {
         />
       </section>
 
-      <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_34rem]">
-        <div className="grid gap-0">
-          <IncomeTabs />
-          <div className="-mt-px">
-            {incomes.length === 0 ? (
-              <IncomeEmptyState />
-            ) : (
-              <section className={cn(surfaceClasses.subtleCard, "grid gap-4 rounded-tl-none p-5")}>
-                {incomes.map((income) => (
-                  <article className="rounded-md border bg-background/55 p-4" key={income.id}>
-                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                      <div className="flex items-start gap-4">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-                          <HandCoins className="h-5 w-5" />
+      <section className="mt-8">
+        {incomes.length === 0 ? (
+          <IncomeEmptyState />
+        ) : (
+          <section className={cn(surfaceClasses.subtleCard, "grid gap-4 p-5")}>
+            <div className="flex flex-col gap-2 border-b pb-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="inline-flex items-center gap-2 text-sm font-medium text-primary">
+                  <Clock3 className="h-4 w-4" />
+                  Historico
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-normal">Entradas registradas</h2>
+              </div>
+              <p className="text-sm text-muted-foreground">{pluralizeRecords(incomes.length)} no historico.</p>
+            </div>
+            {incomes.map((income) => (
+              <article className="rounded-md border bg-background/55 p-4" key={income.id}>
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-start gap-4">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+                      <HandCoins className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-semibold tracking-normal">{income.description}</h2>
+                        <span className="rounded-md bg-primary/15 px-2 py-1 text-xs font-medium text-primary">
+                          {incomeTypeLabel[income.type] ?? income.type}
                         </span>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-lg font-semibold tracking-normal">{income.description}</h2>
-                            <span className="rounded-md bg-primary/15 px-2 py-1 text-xs font-medium text-primary">
-                              {incomeTypeLabel[income.type] ?? income.type}
-                            </span>
-                          </div>
-                          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                            <CalendarDays className="h-4 w-4" />
-                            Recebido em {dateFormatter.format(new Date(income.receivedAt))}
-                          </p>
-                        </div>
                       </div>
-                      <div className="flex items-center justify-between gap-4 md:justify-end">
-                        <strong className="text-2xl font-semibold">{formatCurrency(income.amountCents)}</strong>
-                        <form action={deleteIncome}>
-                          <input name="incomeId" type="hidden" value={income.id} />
-                          <Button aria-label={`Remover ${income.description}`} className="h-10 w-10 p-0" type="submit" variant="ghost">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </form>
-                      </div>
+                      <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                        <CalendarDays className="h-4 w-4" />
+                        Recebido em {dateFormatter.format(new Date(income.receivedAt))}
+                      </p>
                     </div>
-                  </article>
-                ))}
-              </section>
-            )}
-          </div>
-        </div>
-
-        <IncomeForm />
+                  </div>
+                  <div className="flex items-center justify-between gap-4 md:justify-end">
+                    <strong className="text-2xl font-semibold">{formatCurrency(income.amountCents)}</strong>
+                    <form action={deleteIncome}>
+                      <input name="incomeId" type="hidden" value={income.id} />
+                      <Button aria-label={`Remover ${income.description}`} className="h-10 w-10 p-0" type="submit" variant="ghost">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </form>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
       </section>
 
       {incomes.length === 0 ? (
