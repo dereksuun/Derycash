@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { getApiUrl } from "@/lib/api";
+import { surfaceClasses } from "@/lib/ui/tokens";
 import { ImportPreviewForm } from "./import-preview-form";
 
 export default async function ImportarInvestimentosPage() {
@@ -12,7 +13,7 @@ export default async function ImportarInvestimentosPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-6 py-8 md:px-8">
+    <main className={surfaceClasses.page}>
       <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
         <div>
           <p className="text-sm text-secondary">Investimentos</p>

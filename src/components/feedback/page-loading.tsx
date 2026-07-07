@@ -1,3 +1,5 @@
+import { surfaceClasses } from "@/lib/ui/tokens";
+
 type PageLoadingProps = {
   title: string;
   subtitle?: string;
@@ -6,7 +8,7 @@ type PageLoadingProps = {
 
 export function PageLoading({ title, subtitle = "Calculando a saude da sua grana...", cards = 4 }: PageLoadingProps) {
   return (
-    <main aria-busy="true" className="mx-auto min-h-screen w-full max-w-7xl px-5 py-6 md:px-8 md:py-8">
+    <main aria-busy="true" className={surfaceClasses.page}>
       <header className="flex flex-col gap-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-3xl">

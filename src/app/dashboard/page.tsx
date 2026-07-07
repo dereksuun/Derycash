@@ -121,8 +121,8 @@ function DashboardInsightStrip({ insight, summary }: { insight: DashboardInsight
   const alerts = insight?.alerts.length ? insight.alerts : ["Nenhum alerta critico no momento. Continue assim!"];
 
   return (
-    <section className="rounded-lg border bg-card/75 p-5">
-      <div className="grid gap-5 xl:grid-cols-[1.1fr_1.4fr] xl:items-start">
+    <section className="h-full rounded-lg border bg-card/75 p-5">
+      <div className="grid h-full gap-5">
         <div className="flex items-start gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
             <CalendarDays className="h-5 w-5" />
@@ -135,20 +135,22 @@ function DashboardInsightStrip({ insight, summary }: { insight: DashboardInsight
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3">
           {[
             { title: "Pontos positivos", icon: CheckCircle2, tone: "text-primary", items: positivePoints },
             { title: "Atencao", icon: AlertTriangle, tone: "text-amber-300", items: attentionPoints },
             { title: "Alertas", icon: ShieldCheck, tone: "text-destructive", items: alerts }
           ].map((group) => (
-            <div className="rounded-md border bg-background/45 p-3" key={group.title}>
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <group.icon className={cn("h-4 w-4", group.tone)} />
-                {group.title}
+            <div className="grid gap-3 rounded-md border bg-background/45 p-3 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:items-start" key={group.title}>
+              <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                <group.icon className={cn("h-4 w-4 shrink-0", group.tone)} />
+                <span>{group.title}</span>
               </p>
-              <ul className="mt-2 grid gap-1 text-sm leading-5 text-muted-foreground">
+              <ul className="grid min-w-0 gap-1 text-sm leading-5 text-muted-foreground">
                 {group.items.slice(0, 2).map((point) => (
-                  <li key={point}>{point}</li>
+                  <li className="min-w-0" key={point}>
+                    {point}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -450,7 +452,7 @@ export default async function DashboardPage() {
         />
       </MetricGrid>
 
-      <section className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(24rem,0.75fr)]">
+      <section className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(32rem,0.72fr)] 2xl:grid-cols-[minmax(0,1.08fr)_minmax(36rem,0.72fr)]">
         <FlowPanel eyebrow="Analise do periodo" title="Fluxo do mes" items={flowItems} />
         <DashboardInsightStrip insight={insight} summary={summary} />
       </section>
